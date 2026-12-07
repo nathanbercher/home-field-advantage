@@ -1,0 +1,19 @@
+# raw data, notes and the virtual environment stay local
+data_raw/
+notes/
+Study_materials/
+sources.md
+output/
+CLAUDE.md
+.venv/
+
+# only the table the app loads is published from data_clean
+data_clean/*
+!data_clean/county_table.csv
+
+# local machine files
+.DS_Store
+__pycache__/
+.claude/
+.env
+.streamlit/secrets.toml
