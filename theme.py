@@ -7,8 +7,41 @@ INK = "#08251B"  # dark lettering on a medal color
 WHITE, TURF = "#FFFFFF", "#6FBF8F"
 
 CSS = f"""<style>
-h1, h2, h3 {{ text-transform: uppercase; letter-spacing: 0.03em; }}
-h2, h3 {{ border-bottom: 3px solid {GOLD}; }}
+/* mowed-grass stripes behind the page */
+.stApp {{ background-image: repeating-linear-gradient(90deg, transparent 0 110px,
+          rgba(255, 255, 255, 0.045) 110px 220px); }}
+[data-testid="stSidebar"] {{ border-right: 5px solid {GOLD}; }}
+
+h1, h2, h3 {{ text-transform: uppercase; letter-spacing: 0.03em; font-style: italic; }}
+/* page title as a stadium sign */
+.stMain h1 {{ background: #03140E; border: 3px solid {GOLD}; border-radius: 12px; text-align: center;
+              padding: 1rem 1rem 1.1rem; margin-bottom: 0.9rem; text-shadow: 3px 3px 0 #8A6A10;
+              box-shadow: 0 0 0 3px #03140E, 0 0 0 5px {WHITE}; }}
+/* jersey stripes under section headings: gold over white */
+h2, h3 {{ background: linear-gradient({GOLD}, {GOLD}) left bottom 5px / 100% 5px no-repeat,
+          linear-gradient({WHITE}, {WHITE}) left bottom / 100% 2px no-repeat; }}
+.stMain h2, .stMain h3 {{ padding-bottom: 1rem; }}
+
+/* slanted athletic buttons that light up gold */
+.stButton button {{ transform: skewX(-8deg); border: 2px solid {GOLD}; background: #03140E;
+                    transition: transform 0.15s, background 0.15s; }}
+.stButton button > div {{ transform: skewX(8deg); }}
+.stButton button p {{ font-family: Oswald, sans-serif; font-weight: 600; text-transform: uppercase;
+                      letter-spacing: 0.06em; }}
+.stButton button:enabled:hover {{ background: {GOLD}; color: {INK}; transform: skewX(-8deg) translateY(-2px); }}
+.stButton button[kind="primary"] {{ background: {GOLD}; color: {INK}; }}
+
+/* progress bars: thicker, with candy stripes like a stadium ribbon board */
+[data-testid="stProgress"] [role="progressbar"] > div > div {{ height: 0.9rem; border-radius: 0.5rem; }}
+[data-testid="stProgress"] [role="progressbar"] > div > div > div {{
+  background-image: repeating-linear-gradient(-55deg, transparent 0 9px, rgba(255, 255, 255, 0.55) 9px 18px); }}
+
+/* tables and charts sit on their own panels so the stripes do not run through them */
+[data-testid="stMarkdownContainer"] table {{ background: #072A1F; }}
+[data-testid="stMarkdownContainer"] table th {{ font-family: Oswald, sans-serif; text-transform: uppercase;
+                                              color: {GOLD}; }}
+[data-testid="stVegaLiteChart"] {{ background: #0B3D2E; outline: 2px solid {GOLD}; outline-offset: 8px;
+                                  border-radius: 4px; box-shadow: 0 0 0 8px #0B3D2E; }}
 
 .podium {{ display: flex; align-items: flex-end; gap: 0.6rem; font-family: Oswald, sans-serif; }}
 .step {{ flex: 1; min-width: 0; text-align: center; }}
@@ -43,7 +76,9 @@ h2, h3 {{ border-bottom: 3px solid {GOLD}; }}
 .contender .icon {{ font-size: 2.8rem; line-height: 1.2; }}
 .contender .factor {{ font-size: 1.9rem; font-weight: 700; text-transform: uppercase; line-height: 1.2; }}
 .contender .better {{ color: #A9CDBB; font-size: 1rem; font-weight: 500; }}
-.versus {{ align-self: center; color: {GOLD}; font-size: 2.6rem; font-weight: 700; }}
+.versus {{ align-self: center; flex: none; display: grid; place-items: center; width: 4.6rem; height: 4.6rem;
+            border-radius: 50%; background: {GOLD}; color: {INK}; border: 4px solid {WHITE};
+            font-size: 1.9rem; font-weight: 700; font-style: italic; }}
 .question {{ text-align: center; font-family: Oswald, sans-serif; font-size: 1.4rem; font-weight: 500;
              line-height: 1.4; max-width: 46rem; margin: 1rem auto 0; animation: slide-in 0.45s ease-out; }}
 @keyframes slide-in {{ from {{ opacity: 0; transform: translateX(60px); }}
@@ -67,7 +102,7 @@ h2, h3 {{ border-bottom: 3px solid {GOLD}; }}
 
 @media (max-width: 640px) {{
   .contender .factor {{ font-size: 1.2rem; }}
-  .versus {{ font-size: 1.6rem; }}
+  .versus {{ width: 2.8rem; height: 2.8rem; font-size: 1.1rem; border-width: 2px; }}
   .question {{ font-size: 1.15rem; }}
   .podium {{ flex-direction: column; align-items: stretch; }}
   .step {{ order: 0; }}
