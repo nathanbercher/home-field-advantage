@@ -12,6 +12,39 @@ from theme import GOLD, INK, MEDALS, TURF, WHITE, matchup_card, podium, scoreboa
 
 DATA = Path(__file__).parent.parent / "data_clean"
 TABLE = DATA / "app_county_factors.csv"
+# one trade-off per matchup: the first choice is a win for the first factor, the second for the second.
+# The amounts are about the 25th and 75th percentiles of the ranked counties; they are not scored.
+QUESTIONS = {
+    ("rent", "jobs"): "Would you rather pay $1,250 a month where there are 10 finance firms per 10,000 "
+                      "people, or $1,850 where there are 15?",
+    ("rent", "weather"): "Would you rather pay $1,250 a month and get 4 comfortable months a year, or "
+                         "$1,850 and get 5?",
+    ("rent", "family"): "Would you rather pay $1,250 a month and live 1,050 miles from family, or "
+                        "$1,850 and live 500 miles away?",
+    ("rent", "teams"): "Would you rather pay $1,250 a month with no pro teams within 100 miles, or "
+                       "$1,850 with 4 teams?",
+    ("jobs", "weather"): "Would you rather have 15 finance firms per 10,000 people and 4 comfortable "
+                         "months, or 10 firms and 5 months?",
+    ("jobs", "family"): "Would you rather have 15 finance firms per 10,000 people 1,050 miles from "
+                        "family, or 10 firms 500 miles away?",
+    ("jobs", "teams"): "Would you rather have 15 finance firms per 10,000 people and no pro teams "
+                       "nearby, or 10 firms and 4 teams?",
+    ("weather", "family"): "Would you rather have 5 comfortable months 1,050 miles from family, or "
+                           "4 months 500 miles away?",
+    ("weather", "teams"): "Would you rather have 5 comfortable months and no pro teams nearby, or "
+                          "4 months and 4 teams?",
+    ("family", "teams"): "Would you rather live 500 miles from family with no pro teams nearby, or "
+                         "1,050 miles away with 4 teams?",
+}
+# what each answer button says
+BUTTONS = {
+    "rent": "Cheaper rent",
+    "jobs": "More finance firms",
+    "weather": "Better weather",
+    "family": "Closer to family",
+    "teams": "More teams",
+    TIE: "Tie",
+}
 # factor: (icon, name in the Priority Bracket, what counts as better)
 CONTENDERS = {
     "rent": ("💵", "Rent", "Lower rent"),
@@ -87,10 +120,10 @@ st.progress(step / len(MATCHUPS),
 
 if not finished:
     a, b = MATCHUPS[step]
-    st.html(matchup_card(step + 1, CONTENDERS[a], CONTENDERS[b]))
+    st.html(matchup_card(step + 1, CONTENDERS[a], CONTENDERS[b], QUESTIONS[a, b]))
     with st.container(key="picks"):
         for column, answer, side in zip(st.columns(3), [a, TIE, b], ["left", "tie", "right"]):
-            label = "Tie" if answer == TIE else CONTENDERS[answer][1]
+            label = BUTTONS[answer]
             chosen = answers.get(step) == answer  # marked when the visitor comes back to a matchup
             column.button(f"✓ {label}" if chosen else label, key=f"pick_{side}", on_click=choose,
                           args=(step, answer), type="primary" if chosen else "secondary",

@@ -44,7 +44,8 @@ h2, h3 {{ border-bottom: 3px solid {GOLD}; }}
 .contender .factor {{ font-size: 1.9rem; font-weight: 700; text-transform: uppercase; line-height: 1.2; }}
 .contender .better {{ color: #A9CDBB; font-size: 1rem; font-weight: 500; }}
 .versus {{ align-self: center; color: {GOLD}; font-size: 2.6rem; font-weight: 700; }}
-.question {{ text-align: center; font-family: Oswald, sans-serif; font-size: 1.4rem; font-weight: 600; }}
+.question {{ text-align: center; font-family: Oswald, sans-serif; font-size: 1.4rem; font-weight: 500;
+             line-height: 1.4; max-width: 46rem; margin: 1rem auto 0; animation: slide-in 0.45s ease-out; }}
 @keyframes slide-in {{ from {{ opacity: 0; transform: translateX(60px); }}
                        to {{ opacity: 1; transform: translateX(0); }} }}
 
@@ -59,12 +60,13 @@ h2, h3 {{ border-bottom: 3px solid {GOLD}; }}
                      100% {{ opacity: 1; transform: scale(1); }} }}
 
 @media (prefers-reduced-motion: reduce) {{
-  .matchup, .champion {{ animation: none; }}
+  .matchup, .question, .champion {{ animation: none; }}
 }}
 
 @media (max-width: 640px) {{
   .contender .factor {{ font-size: 1.2rem; }}
   .versus {{ font-size: 1.6rem; }}
+  .question {{ font-size: 1.15rem; }}
   .podium {{ flex-direction: column; align-items: stretch; }}
   .step {{ order: 0; }}
   .step .block {{ height: auto; padding-bottom: 0.7rem; border-radius: 0 0 8px 8px; }}
@@ -86,12 +88,12 @@ def podium(places):
     return f'<div class="podium">{steps}</div>'
 
 
-def matchup_card(number, left, right):
+def matchup_card(number, left, right, question):
     """left and right: (icon, factor name, what counts as better). The number restarts the animation."""
     sides = [f'<div class="contender"><div class="icon">{icon}</div><div class="factor">{escape(name)}</div>'
              f'<div class="better">{escape(better)}</div></div>' for icon, name, better in (left, right)]
     return (f'<div class="matchup" data-matchup="{number}">{sides[0]}<div class="versus">VS</div>{sides[1]}</div>'
-            '<p class="question">Which matters more to you?</p>')
+            f'<p class="question">{escape(question)}</p>')
 
 
 def _side(content, won):
