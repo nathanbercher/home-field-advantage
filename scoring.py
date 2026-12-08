@@ -5,7 +5,8 @@ import numpy as np
 import pandas as pd
 
 MONTHS = [f"temp_f_{m:02d}" for m in range(1, 13)]
-NEEDED = ["rent_2026_09", "finance_est_per_10k", "teams_within_100mi", "center_lat", "center_lon"] + MONTHS
+NEEDED = ["rent_2026_09", "finance_est_per_10k", "teams_within_100mi", "center_lat", "center_lon",
+          "things_to_do_per_10k"] + MONTHS
 # factor: (column holding the value, True if a higher value is better)
 FACTORS = {
     "rent": ("rent_2026_09", False),
@@ -13,9 +14,12 @@ FACTORS = {
     "weather": ("comfortable_months", True),
     "family": ("family_miles", False),
     "teams": ("teams_within_100mi", True),
+    "fun": ("things_to_do_per_10k", True),  # shown as "Things to Do"
 }
-# Priority Bracket: every factor meets every other factor once, 10 matchups in all
-MATCHUPS = list(combinations(FACTORS, 2))
+# Priority Playoffs: every factor meets every other factor once, 15 matchups in all.
+# Matchups 11 to 15 are the ones with Things to Do.
+_OTHERS = [factor for factor in FACTORS if factor != "fun"]
+MATCHUPS = list(combinations(_OTHERS, 2)) + [(factor, "fun") for factor in _OTHERS]
 TIE = "tie"
 
 
@@ -33,8 +37,13 @@ def bracket_records(answers):
 
 
 def bracket_points(records):
-    """A win is 1 point and a tie 0.5. A factor's weight is its points out of the 10 matchups."""
+    """A win is 1 point and a tie 0.5. A factor's weight is its points out of the 15 matchups."""
     return {factor: wins + 0.5 * ties for factor, (wins, losses, ties) in records.items()}
+
+
+def weight_percent(points):
+    """Points out of the 15 matchups as a percent, such as 33.3% or 20%."""
+    return f"{points / len(MATCHUPS) * 100:.1f}".removesuffix(".0") + "%"
 
 
 def complete_counties(table):

@@ -24,13 +24,15 @@ def county_map(shapes, table, ranked, pins):
                       "<br>Rank: not ranked<extra></extra>", **outline)
     data = ranked[["NAME", "USPS"]].copy()
     data["rank"] = range(1, len(ranked) + 1)
+    data["fun"] = ranked["things_to_do_per_10k"]
     figure.add_choropleth(
         locations=ranked["GEOID"], z=ranked["fit_score"], zmin=0, zmax=100, customdata=data,
         colorscale=SHADES, showlegend=False,
         colorbar=dict(title=dict(text="Fit score (0–100)", side="top"), orientation="h",
                       x=0.5, y=0, yanchor="top", len=0.7, thickness=14),
         hovertemplate="<b>%{customdata[0]}, %{customdata[1]}</b><br>Fit score: %{z:.1f}"
-                      f"<br>Rank: %{{customdata[2]:,}} of {len(ranked):,}<extra></extra>", **outline)
+                      f"<br>Rank: %{{customdata[2]:,}} of {len(ranked):,}"
+                      "<br>Things to Do: %{customdata[3]:.1f} per 10k people<extra></extra>", **outline)
 
     # teams that share a venue county share one pin, and its hover box lists them all
     spots = pins.assign(label=pins["team"] + " (" + pins["league"] + ")").groupby(

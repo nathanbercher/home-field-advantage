@@ -6,35 +6,46 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from scoring import MATCHUPS, TIE, bracket_points, bracket_records, complete_counties, rank_counties
+from scoring import (MATCHUPS, TIE, bracket_points, bracket_records, complete_counties, rank_counties,
+                     weight_percent)
 from scouting_map import county_map
 from theme import GOLD, INK, MEDALS, TURF, WHITE, matchup_card, podium, scoreboard
 
 DATA = Path(__file__).parent.parent / "data_clean"
 TABLE = DATA / "app_county_factors.csv"
 # one trade-off per matchup: the first choice is a win for the first factor, the second for the second.
-# The amounts are about the 25th and 75th percentiles of the ranked counties; they are not scored.
+# Amounts only make the choice concrete and are not scored ("a day's drive" is about 500 miles,
+# "a flight away" about 1,050).
 QUESTIONS = {
-    ("rent", "jobs"): "Would you rather pay $1,250 a month where there are 10 finance firms per 10,000 "
-                      "people, or $1,850 where there are 15?",
-    ("rent", "weather"): "Would you rather pay $1,250 a month and get 4 comfortable months a year, or "
-                         "$1,850 and get 5?",
-    ("rent", "family"): "Would you rather pay $1,250 a month and live 1,050 miles from family, or "
-                        "$1,850 and live 500 miles away?",
-    ("rent", "teams"): "Would you rather pay $1,250 a month with no pro teams within 100 miles, or "
-                       "$1,850 with 4 teams?",
-    ("jobs", "weather"): "Would you rather have 15 finance firms per 10,000 people and 4 comfortable "
-                         "months, or 10 firms and 5 months?",
-    ("jobs", "family"): "Would you rather have 15 finance firms per 10,000 people 1,050 miles from "
-                        "family, or 10 firms 500 miles away?",
-    ("jobs", "teams"): "Would you rather have 15 finance firms per 10,000 people and no pro teams "
-                       "nearby, or 10 firms and 4 teams?",
-    ("weather", "family"): "Would you rather have 5 comfortable months 1,050 miles from family, or "
-                           "4 months 500 miles away?",
-    ("weather", "teams"): "Would you rather have 5 comfortable months and no pro teams nearby, or "
-                          "4 months and 4 teams?",
-    ("family", "teams"): "Would you rather live 500 miles from family with no pro teams nearby, or "
-                         "1,050 miles away with 4 teams?",
+    ("rent", "jobs"): "Would you rather keep rent around $1,250, or pay $1,850 to live where there are "
+                      "more finance companies to work for?",
+    ("rent", "weather"): "Would you rather save $600 a month on rent, or spend it for one more month of "
+                         "nice weather each year?",
+    ("rent", "family"): "Would you rather pay $1,250 in rent and need a flight to see family, or pay "
+                        "$1,850 and be a day's drive away?",
+    ("rent", "teams"): "Would you rather pay $1,250 with no pro teams around, or $1,850 and have four "
+                       "teams to cheer for?",
+    ("jobs", "weather"): "Would you rather have more finance companies to choose from, or one more month "
+                         "of nice weather each year?",
+    ("jobs", "family"): "Would you rather have more finance companies around but need a flight to see "
+                        "family, or have fewer and be a day's drive away?",
+    ("jobs", "teams"): "Would you rather live near lots of finance companies with no games to go to, or "
+                       "near fewer with four pro teams to follow?",
+    ("weather", "family"): "Would you rather get an extra month of nice weather a flight away from "
+                           "family, or be just a day's drive from them?",
+    ("weather", "teams"): "Would you rather have an extra month of nice weather, or four pro teams nearby?",
+    ("family", "teams"): "Would you rather be a day's drive from family with no pro teams around, or a "
+                         "flight away with four teams nearby?",
+    ("rent", "fun"): "Would you rather save $600 a month in a quieter county, or spend it to live in a "
+                     "county with lots of activities to do?",
+    ("jobs", "fun"): "Would you rather live in a county with more finance companies, or one with more "
+                     "activities to do?",
+    ("weather", "fun"): "Would you rather get an extra month of nice weather, or live in a county with "
+                        "more activities to do?",
+    ("family", "fun"): "Would you rather be a day's drive from family in a quieter county, or a flight "
+                       "away in a county full of activities?",
+    ("teams", "fun"): "Would you rather have four pro teams nearby but not much else going on, or no "
+                      "teams but plenty of other activities to do?",
 }
 # what each answer button says
 BUTTONS = {
@@ -43,15 +54,17 @@ BUTTONS = {
     "weather": "Better weather",
     "family": "Closer to family",
     "teams": "More teams",
+    "fun": "More activities",
     TIE: "Tie",
 }
-# factor: (icon, name in the Priority Bracket, what counts as better)
+# factor: (icon, name in the Priority Playoffs, what counts as better)
 CONTENDERS = {
     "rent": ("💵", "Rent", "Lower rent"),
     "jobs": ("💼", "Job outlook", "More finance firms"),
     "weather": ("☀️", "Comfortable weather", "More comfortable months"),
     "family": ("🏠", "Family distance", "Closer to family"),
     "teams": ("🏟️", "Pro teams nearby", "More pro teams"),
+    "fun": ("🎟️", "Things to Do", "More activities"),
 }
 # factor: (label in Head-to-Head, column holding the raw value, how to write it)
 COMPARE = {
@@ -60,6 +73,7 @@ COMPARE = {
     "weather": ("Weather", "comfortable_months", "{:.0f} comfortable months of 12"),
     "family": ("Family", "family_miles", "{:,.0f} miles away"),
     "teams": ("Pro teams", "teams_within_100mi", "{:.0f} teams within 100 miles"),
+    "fun": ("Things to Do", "things_to_do_per_10k", "{:.1f} arts and recreation businesses per 10k people"),
 }
 
 
@@ -99,7 +113,7 @@ counties = complete_counties(table)
 names = dict(zip(table["GEOID"], table["NAME"] + ", " + table["USPS"]))
 
 st.title("Home Field Advantage")
-st.write("Where could you live? Settle your Priority Bracket and see which counties come out on top.")
+st.write("Where could you live? Win your Priority Playoffs and see which counties come out on top.")
 
 with st.sidebar:
     st.header("Your details")
@@ -110,7 +124,7 @@ with st.sidebar:
     st.caption("A month counts if its average temperature, day and night together "
                "(1991-2020), is in this range.")
 
-st.header("Priority Bracket")
+st.header("Priority Playoffs")
 step = st.session_state["bracket_step"]
 answers = st.session_state["bracket_answers"]
 finished = step == len(MATCHUPS)
@@ -139,17 +153,17 @@ if not finished:
     st.stop()
 
 records = bracket_records({MATCHUPS[number]: answer for number, answer in answers.items()})
-weights = bracket_points(records)  # points out of 10, so each point is 10% of the fit score
+weights = bracket_points(records)  # points out of 15
 if st.session_state.pop("celebrate", False):
     st.balloons()
-st.html('<div class="champion">🏆 Bracket complete!</div>')
-st.subheader("Bracket Standings")
+st.html('<div class="champion">🏆 Playoffs complete!</div>')
+st.subheader("Playoff Standings")
 lines = ["| Factor | W–L–T | Weight |", "|---|---|---|"]
 for key in sorted(weights, key=weights.get, reverse=True):
     lines.append(f"| {CONTENDERS[key][1]} | {'–'.join(map(str, records[key]))} "
-                 f"| {weights[key] / len(MATCHUPS):.0%} |")
+                 f"| {weight_percent(weights[key])} |")
 st.markdown("\n".join(lines))
-st.caption("Weight = points ÷ 10.")
+st.caption("Weight = points ÷ 15. Percents are rounded, so they may not add to exactly 100.")
 
 home = table.loc[table["GEOID"] == family].iloc[0]
 ranked = rank_counties(counties, weights, home["center_lat"], home["center_lon"], low, high)
@@ -190,7 +204,7 @@ st.altair_chart((bars + values).properties(title="Top 10 counties by fit score",
 st.subheader("Top 25 counties")
 number = st.column_config.NumberColumn
 standings = top[["rank", "NAME", "USPS", "fit_score", "rent_2026_09", "finance_est_per_10k",
-                 "comfortable_months", "family_miles", "teams_within_100mi"]]
+                 "comfortable_months", "family_miles", "teams_within_100mi", "things_to_do_per_10k"]]
 st.dataframe(
     standings.style.apply(medal_rows, axis=1),
     hide_index=True,
@@ -205,13 +219,14 @@ st.dataframe(
         "comfortable_months": number("Nice months (of 12)", format="%d"),
         "family_miles": number("To family (miles)", format="%.0f"),
         "teams_within_100mi": number("Teams within 100 mi", format="%d"),
+        "things_to_do_per_10k": number("Things to do per 10k people", format="%.1f"),
     },
 )
 
 with st.expander("Factor scores for these counties (0-100, best county = 100)"):
     st.dataframe(
         top[["rank", "NAME", "USPS", "score_rent", "score_jobs", "score_weather",
-             "score_family", "score_teams"]],
+             "score_family", "score_teams", "score_fun"]],
         hide_index=True,
         column_config={
             "rank": number("Rank", width=50),
@@ -222,6 +237,7 @@ with st.expander("Factor scores for these counties (0-100, best county = 100)"):
             "score_weather": number("Weather", format="%.0f"),
             "score_family": number("Family", format="%.0f"),
             "score_teams": number("Pro teams", format="%.0f"),
+            "score_fun": number("Things to Do", format="%.0f"),
         },
     )
 
@@ -274,6 +290,7 @@ else:
 st.caption(f"{len(counties):,} counties are ranked. {len(table) - len(counties):,} of "
            f"{len(table):,} are left out because a value is blank, mostly rent.")
 st.caption("Sources: rent, Zillow Observed Rent Index, September 2026 (Zillow). Finance firms, "
-           "Census County Business Patterns 2023, per 2024 residents. Temperatures, NOAA "
+           "Census County Business Patterns 2023, per 2024 residents. Things to Do, arts, "
+           "entertainment and recreation businesses from the same Census data. Temperatures, NOAA "
            "nClimDiv 1991-2020. Teams, Wikipedia league pages, US venues only. Distances are "
            "straight lines between county centers. County outlines, Census Bureau 2025.")

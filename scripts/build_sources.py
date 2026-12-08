@@ -115,6 +115,14 @@ rows = [
      "source_url": link("wikipedia_National_Football_League_2026-12-07.html", "wikipedia.org"),
      "data_date": f"{seasons}; county center points {gaz_year}", "retrieved": team_pull},
 ]
+# things to do: the same Census file as job outlook, industry code 71
+rows.append(
+    {"key": "fun", "factor": "Things to Do", "better": better("fun"),
+     "measures": "How many arts, entertainment and recreation business locations there are for the county's size",
+     "unit": "Locations per 10,000 residents",
+     "source": "U.S. Census Bureau, County Business Patterns (NAICS 71) and Population Estimates",
+     "source_url": cbp_url,
+     "data_date": f"Businesses {cbp_year}; residents {pop_year}", "retrieved": retrieved(cbp_file)})
 out = pd.DataFrame(rows)
 out.to_csv(OUT, index=False)
 blank = [(r["factor"], c) for r in rows for c, v in r.items() if not str(v).strip()]

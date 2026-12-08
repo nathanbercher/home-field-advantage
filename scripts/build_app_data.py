@@ -82,6 +82,7 @@ parts = {
     "finance firms": table("county_table_finance.csv", ["finance_est_per_10k"]),
     "teams and centers": table("county_table_teams.csv", ["center_lat", "center_lon", "teams_within_100mi"]),
     "temperatures": temps,
+    "things to do": table("county_table_things_to_do.csv", ["things_to_do_per_10k"]),
 }
 notes = []
 for label, part in parts.items():
@@ -101,11 +102,13 @@ for label, part in parts.items():
 
 app.to_csv(OUT, index=False)
 print(f"saved: rows {len(app):,}, columns {app.shape[1]}")
-need = ["rent_2026_09", "finance_est_per_10k", "teams_within_100mi", "center_lat"] + MONTHS
+need = ["rent_2026_09", "finance_est_per_10k", "teams_within_100mi", "center_lat",
+        "things_to_do_per_10k"] + MONTHS
 kept = app.dropna(subset=need)
 print(f"app filter: rows before {len(app):,}, after {len(kept):,}, dropped {len(app) - len(kept):,}")
 print("  blank rent", int(app.rent_2026_09.isna().sum()), "| blank finance", int(app.finance_est_per_10k.isna().sum()),
-      "| blank weather", int(app[MONTHS].isna().any(axis=1).sum()))
+      "| blank weather", int(app[MONTHS].isna().any(axis=1).sum()),
+      "| blank things to do", int(app.things_to_do_per_10k.isna().sum()))
 gone = app[app[need].isna().any(axis=1)]
 print("  dropped though rent present:", gone[gone.rent_2026_09.notna()][["GEOID", "NAME", "USPS"]].values.tolist())
 

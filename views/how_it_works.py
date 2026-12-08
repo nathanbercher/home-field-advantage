@@ -5,22 +5,23 @@ import pandas as pd
 import streamlit as st
 
 from scoring import (FACTORS, MATCHUPS, MONTHS, TIE, bracket_points, bracket_records,
-                     complete_counties, rank_counties)
+                     complete_counties, rank_counties, weight_percent)
 
 DATA = Path(__file__).parent.parent / "data_clean"
-# the worked example: one set of answers to the 10 matchups
+# the worked example: one set of answers to the 15 matchups, in the order they are asked
 EXAMPLE_ANSWERS = dict(zip(MATCHUPS, [
-    "rent", "rent", "rent", "rent",  # rent against jobs, weather, family, teams
-    "jobs", "jobs", "jobs",          # jobs against weather, family, teams
-    TIE, "weather",                  # weather against family, teams
-    "family",                        # family against teams
+    "rent", "rent", "rent", "rent",     # rent against jobs, weather, family, teams
+    "jobs", "jobs", "jobs",             # jobs against weather, family, teams
+    TIE, "weather",                     # weather against family, teams
+    "family",                           # family against teams
+    "rent", "jobs", "fun", TIE, "fun",  # Things to Do against rent, jobs, weather, family, teams
 ]))
 EXAMPLE_RECORDS = bracket_records(EXAMPLE_ANSWERS)
 EXAMPLE_WEIGHTS = bracket_points(EXAMPLE_RECORDS)
 EXAMPLE_COUNTY, EXAMPLE_FAMILY = "48113", "05007"
 EXAMPLE_LOW, EXAMPLE_HIGH = 55, 75
 SHOW = {"rent": "${:,.0f} a month", "jobs": "{:.1f} per 10,000 residents", "weather": "{:.0f} months",
-        "family": "{:,.0f} miles", "teams": "{:.0f} teams"}
+        "family": "{:,.0f} miles", "teams": "{:.0f} teams", "fun": "{:.1f} per 10,000 residents"}
 
 
 @st.cache_data
@@ -38,10 +39,10 @@ dates = dict(zip(sources["key"], sources["data_date"]))
 
 st.title("How this works")
 st.write("This app lines up US counties by how well they match what you say matters to you. "
-         "You compare five things two at a time, and each county gets a fit score "
+         "You compare six things two at a time, and each county gets a fit score "
          "from 0 to 100. Treat it as a way to find places worth a closer look.")
 
-st.header("The five factors")
+st.header("The six factors")
 # a markdown table wraps between words, so narrow columns stay readable
 lines = ["| Factor | What it measures | Unit | Better when | Source | Data date |", "|---|---|---|---|---|---|"]
 lines += [f"| {r.factor} | {r.measures} | {r.unit} | {r.better} | {r.source} | {r.data_date} |"
@@ -50,19 +51,20 @@ st.markdown("\n".join(lines))
 st.markdown("Source links: " + " · ".join(
     f"[{r.factor}]({r.source_url}) (retrieved {r.retrieved})" for r in sources.itertuples()))
 
-st.header("From the Priority Bracket to weights")
-st.write(f"The bracket pairs each of the five factors with each of the others, which makes "
+st.header("From the Priority Playoffs to weights")
+st.write(f"The playoffs pair each of the six factors with each of the others, which makes "
          f"{len(MATCHUPS)} matchups, shown one at a time. Each one is a trade-off between two factors, such as lower "
          "rent against more pro teams, and you take one side or Tie. The amounts in a question only make "
-         "the choice concrete: the app counts which side you took, not the dollars, miles, months or "
+         "the choice concrete: the app counts which side you took, not the dollars, months or "
          "teams. A win is worth 1 point. A tie gives each of the two factors 0.5. "
          f"There is always 1 point at stake in a matchup, so all the points add up to {len(MATCHUPS)}.")
-st.latex(r"\text{weight} = \frac{\text{that factor's points}}{10}")
+st.latex(r"\text{weight} = \frac{\text{that factor's points}}{15}")
 st.markdown("**A factor that loses every matchup has 0 points and gets 0% weight,** so it does not "
-            "affect the ranking at all. A factor that wins all four of its matchups gets 40%, the most "
-            "any one factor can get. Answering Tie every time gives each factor 20%.")
+            f"affect the ranking at all. A factor that wins all five of its matchups gets "
+            f"{weight_percent(5)}, the most any one factor can get. Answering Tie every time gives "
+            f"each factor {weight_percent(2.5)}.")
 st.write(f"Back lets you change an earlier answer and Start Over clears them all. After matchup "
-         f"{len(MATCHUPS)} you see your bracket standings, followed by the county rankings, the map and "
+         f"{len(MATCHUPS)} you see your playoff standings, followed by the county rankings, the map and "
          "the Head-to-Head Matchup. For example, these answers:")
 
 
@@ -73,11 +75,11 @@ def answer_name(answer):
 st.table(pd.DataFrame(
     [[number, f"{labels[a]} vs {labels[b]}", answer_name(answer)]
      for number, ((a, b), answer) in enumerate(EXAMPLE_ANSWERS.items(), start=1)],
-    columns=["#", "Matchup", "Matters more"]).set_index("#"))
-st.write("give these bracket standings:")
+    columns=["#", "Matchup", "Side taken"]).set_index("#"))
+st.write("give these playoff standings (percents are rounded):")
 st.table(pd.DataFrame(
     [[labels[k], "–".join(map(str, EXAMPLE_RECORDS[k])), f"{EXAMPLE_WEIGHTS[k]:g}",
-      f"{EXAMPLE_WEIGHTS[k] / len(MATCHUPS):.0%}"] for k in FACTORS],
+      weight_percent(EXAMPLE_WEIGHTS[k])] for k in FACTORS],
     columns=["Factor", "W–L–T", "Points", "Weight"]).set_index("Factor"))
 
 st.header("From weights to a fit score")
@@ -86,14 +88,14 @@ st.write("For one factor at a time, the app compares every county with all the o
          "is a percentile: how many counties this one beats, measured against how many the best "
          "county beats. The best county scores 100, the worst scores 0, and tied counties share "
          "the same score. \"Beats\" means lower rent, more finance businesses, more comfortable "
-         "months, a shorter distance to family or more teams.")
+         "months, a shorter distance to family, more teams or more things to do.")
 st.latex(r"\text{factor score} = \frac{\text{counties this county beats}}"
          r"{\text{counties the best county beats}} \times 100")
 st.subheader("Step 2: take the weighted average")
-st.write("Multiply each factor score by its weight, then add the five results.")
-st.latex(r"\text{fit score} = \frac{w_{1}s_{1} + w_{2}s_{2} + w_{3}s_{3} + w_{4}s_{4} + w_{5}s_{5}}"
-         r"{w_{1} + w_{2} + w_{3} + w_{4} + w_{5}}")
-st.caption("w is a factor's bracket points and s is that factor's score.")
+st.write("Multiply each factor score by its weight, then add the six results.")
+st.latex(r"\text{fit score} = \frac{w_{1}s_{1} + w_{2}s_{2} + w_{3}s_{3} + w_{4}s_{4} + w_{5}s_{5} + w_{6}s_{6}}"
+         r"{w_{1} + w_{2} + w_{3} + w_{4} + w_{5} + w_{6}}")
+st.caption("w is a factor's playoff points and s is that factor's score.")
 
 st.subheader(f"Worked example: {names[EXAMPLE_COUNTY]}")
 home = table.loc[table["GEOID"] == EXAMPLE_FAMILY].iloc[0]
@@ -101,7 +103,7 @@ ranked = rank_counties(counties, EXAMPLE_WEIGHTS, home["center_lat"], home["cent
                        EXAMPLE_LOW, EXAMPLE_HIGH)
 county = ranked.loc[ranked["GEOID"] == EXAMPLE_COUNTY].iloc[0]
 st.write(f"Family lives in {names[EXAMPLE_FAMILY]}, a comfortable month is "
-         f"{EXAMPLE_LOW} to {EXAMPLE_HIGH}°F, and the bracket is answered as above. "
+         f"{EXAMPLE_LOW} to {EXAMPLE_HIGH}°F, and the playoffs are answered as above. "
          f"{len(counties):,} counties are being compared. These settings are fixed for the "
          "example and do not follow your answers.")
 rows = []
@@ -113,7 +115,7 @@ for key, (column, higher) in FACTORS.items():
     weight = EXAMPLE_WEIGHTS[key] / len(MATCHUPS)
     rows.append([labels[key], SHOW[key].format(county[column]),
                  f"{beats:,} ÷ {most:,}" if most else "all tied", f"{score:.1f}",
-                 f"{weight:.0%}", f"{score * weight:.1f}"])
+                 weight_percent(EXAMPLE_WEIGHTS[key]), f"{score * weight:.1f}"])
 st.table(pd.DataFrame(rows, columns=["Factor", "The county's value", "Beats ÷ best beats",
                                      "Score", "Weight", "Score × weight"]).set_index("Factor"))
 st.markdown(f"Adding the last column gives a **fit score of {county['fit_score']:.1f}** "
@@ -126,7 +128,8 @@ place = {"CT": "Connecticut", "PR": "Puerto Rico"}
 st.markdown(f"""
 - **Many counties are missing.** {left_out:,} of {len(table):,} counties are left out because at
   least one value is blank. {int(table["rent_2026_09"].isna().sum()):,} have no rent figure,
-  {int(table["finance_est_per_10k"].isna().sum()):,} have no finance business figure and
+  {int(table["finance_est_per_10k"].isna().sum()):,} have no finance business figure,
+  {int(table["things_to_do_per_10k"].isna().sum()):,} have no Things to Do figure and
   {int(table[MONTHS].isna().any(axis=1).sum()):,} have no temperatures. A county can be missing
   more than one. No county is ranked in {" or ".join(place.get(s, s) for s in none_ranked)}.
 - **Sports distances are straight lines.** Miles are measured in a straight line from a county's
@@ -139,6 +142,11 @@ st.markdown(f"""
 - **Job outlook is not a forecast.** It counts finance and insurance business locations per
   resident. It does not show job openings or pay. The Census Bureau publishes no figure where a
   county has fewer than three such locations.
+- **Things to Do counts businesses, not quality.** It covers arts, entertainment and recreation
+  businesses, such as museums, performing arts, fitness centers, golf courses, casinos and
+  spectator sports, so it overlaps a little with Pro teams. Restaurants, bars and public parks
+  that are not businesses are not counted. As with job outlook, there is no figure where a county
+  has fewer than three.
 - **Rent is one month's typical figure,** not a quote for a particular home.
 - **Weather is a long-run average** of day and night temperatures, not a forecast.
 """)

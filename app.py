@@ -5,7 +5,7 @@ from theme import CSS
 
 # starting value of everything a visitor can change on the main page
 DEFAULTS = {
-    "bracket_step": 0,  # the matchup on screen, counted from 0; 10 means the bracket is finished
+    "bracket_step": 0,  # the matchup on screen, counted from 0; 15 means the playoffs are finished
     "bracket_answers": {},  # matchup number: the factor chosen, or a tie
     "family": "05007",  # Benton County, AR
     "temps": (55, 75),
