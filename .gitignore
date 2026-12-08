@@ -7,9 +7,10 @@ output/
 CLAUDE.md
 .venv/
 
-# only the table the app loads is published from data_clean
+# from data_clean, only the county table and the table the app loads are published
 data_clean/*
 !data_clean/county_table.csv
+!data_clean/app_county_factors.csv
 
 # local machine files
 .DS_Store
