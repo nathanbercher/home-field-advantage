@@ -1,0 +1,18 @@
+# Home Field Advantage: dark green field, white lines, scoreboard gold
+[theme]
+base = "dark"
+primaryColor = "#FFC72C"
+backgroundColor = "#0B3D2E"
+secondaryBackgroundColor = "#14533D"
+textColor = "#FFFFFF"
+linkColor = "#FFD45C"
+borderColor = "#3D7A60"
+dataframeHeaderBackgroundColor = "#072A1F"
+showWidgetBorder = true
+# Oswald is a tall bold face like scoreboard lettering, loaded from Google Fonts
+headingFont = "Oswald:https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&display=swap, sans-serif"
+headingFontWeights = [700, 700, 600, 600, 600, 600]
+
+[theme.sidebar]
+backgroundColor = "#072A1F"
+secondaryBackgroundColor = "#14533D"

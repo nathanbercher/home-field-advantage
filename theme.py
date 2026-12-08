@@ -1,0 +1,79 @@
+"""Colors and hand-built pieces of the Home Field Advantage look: podium and scoreboard."""
+from html import escape
+
+GOLD, SILVER, BRONZE = "#FFC72C", "#C9D1D9", "#D08C4A"
+MEDALS = [GOLD, SILVER, BRONZE]
+INK = "#08251B"  # dark lettering on a medal color
+WHITE, TURF = "#FFFFFF", "#6FBF8F"
+
+CSS = f"""<style>
+h1, h2, h3 {{ text-transform: uppercase; letter-spacing: 0.03em; }}
+h2, h3 {{ border-bottom: 3px solid {GOLD}; }}
+
+.podium {{ display: flex; align-items: flex-end; gap: 0.6rem; font-family: Oswald, sans-serif; }}
+.step {{ flex: 1; min-width: 0; text-align: center; }}
+.step .county {{ font-size: 1.15rem; font-weight: 600; line-height: 1.3; padding: 0 0.2rem 0.4rem; }}
+.step .block {{ color: {INK}; border-radius: 8px 8px 0 0; padding-top: 0.7rem; }}
+.step .place {{ font-size: 2.2rem; font-weight: 700; line-height: 1.1; }}
+.step .fit {{ font-size: 1rem; font-weight: 600; }}
+.place1 {{ order: 2; }} .place1 .block {{ background: {GOLD}; height: 9.5rem; }}
+.place2 {{ order: 1; }} .place2 .block {{ background: {SILVER}; height: 7.5rem; }}
+.place3 {{ order: 3; }} .place3 .block {{ background: {BRONZE}; height: 6rem; }}
+
+.board {{ width: 100%; table-layout: fixed; border-collapse: collapse; background: #03140E;
+          border: 4px solid {GOLD}; font-family: Oswald, sans-serif; text-align: center; }}
+.board th, .board td {{ border: 1px solid #24503D; padding: 0.55rem 0.4rem; text-align: center;
+                        vertical-align: middle; overflow-wrap: break-word; }}
+.board .team {{ font-size: 1.3rem; font-weight: 700; text-transform: uppercase; }}
+.board .middle {{ width: 24%; color: #A9CDBB; font-size: 0.9rem; font-weight: 600;
+                  text-transform: uppercase; letter-spacing: 0.08em; }}
+.board .total {{ font-size: 3.6rem; font-weight: 700; color: {GOLD}; line-height: 1.1;
+                 font-variant-numeric: tabular-nums; }}
+.board .score {{ font-size: 2rem; font-weight: 700; line-height: 1.2; }}
+.board .raw {{ font-size: 0.95rem; font-weight: 500; }}
+.board .win {{ background: {GOLD}; color: {INK}; }}
+.board .win .total {{ color: {INK}; }}
+.board .tag {{ font-size: 0.75rem; font-weight: 700; letter-spacing: 0.15em; }}
+.board .final {{ color: {GOLD}; font-size: 1.15rem; font-weight: 700; text-transform: uppercase; }}
+
+@media (max-width: 640px) {{
+  .podium {{ flex-direction: column; align-items: stretch; }}
+  .step {{ order: 0; }}
+  .step .block {{ height: auto; padding-bottom: 0.7rem; border-radius: 0 0 8px 8px; }}
+  .place2 {{ order: 1; }} .place1 {{ order: 0; }} .place3 {{ order: 2; }}
+  .board .team {{ font-size: 1rem; }}
+  .board .total {{ font-size: 2.4rem; }}
+  .board .middle {{ font-size: 0.7rem; letter-spacing: 0; }}
+}}
+</style>"""
+
+
+def podium(places):
+    """places: (county name, fit score) for first, second and third."""
+    steps = "".join(
+        f'<div class="step place{place}"><div class="county">{escape(name)}</div>'
+        f'<div class="block"><div class="place">{label}</div>'
+        f'<div class="fit">Fit {fit:.1f}</div></div></div>'
+        for place, (label, (name, fit)) in enumerate(zip(["1ST", "2ND", "3RD"], places), start=1))
+    return f'<div class="podium">{steps}</div>'
+
+
+def _side(content, won):
+    tag = '<div class="tag">&#9733; WIN</div>' if won else ""
+    return f'<td class="{"win" if won else ""}">{content}{tag}</td>'
+
+
+def scoreboard(names, fits, fit_winner, rows):
+    """rows: (factor, [two raw values], [two scores], winner), winner 0, 1 or None for a tie."""
+    teams = [f'<th class="team" scope="col">{escape(n)}</th>' for n in names]
+    totals = [_side(f'<div class="total">{f:.1f}</div>', fit_winner == i) for i, f in enumerate(fits)]
+    body = [f'<tr>{teams[0]}<th class="middle">vs</th>{teams[1]}</tr>',
+            f'<tr>{totals[0]}<th class="middle" scope="row">Fit score</th>{totals[1]}</tr>']
+    for factor, values, scores, winner in rows:
+        cells = [_side(f'<div class="score">{s:.0f}</div><div class="raw">{escape(v)}</div>', winner == i)
+                 for i, (v, s) in enumerate(zip(values, scores))]
+        tie = "<br>Tie" if winner is None else ""
+        body.append(f'<tr>{cells[0]}<th class="middle" scope="row">{escape(factor)}{tie}</th>{cells[1]}</tr>')
+    result = "Tie game" if fit_winner is None else f"{escape(names[fit_winner])} wins the matchup"
+    body.append(f'<tr><td class="final" colspan="3">{result}</td></tr>')
+    return f'<table class="board">{"".join(body)}</table>'

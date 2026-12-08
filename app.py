@@ -1,5 +1,7 @@
-"""County fit score app. Run with: streamlit run app.py"""
+"""Home Field Advantage, a county fit score app. Run with: streamlit run app.py"""
 import streamlit as st
+
+from theme import CSS
 
 # starting value of every control on the main page
 DEFAULTS = {
@@ -10,7 +12,8 @@ DEFAULTS = {
     "h2h_second": "48113",  # Dallas County, TX
 }
 
-st.set_page_config(page_title="Where could you live?", layout="wide")
+st.set_page_config(page_title="Home Field Advantage", page_icon="🏟️", layout="wide")
+st.html(CSS)
 
 # assigning each value again keeps a visitor's choices when they change pages
 for key, value in DEFAULTS.items():
