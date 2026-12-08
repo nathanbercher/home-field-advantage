@@ -1,6 +1,7 @@
 """County fit score app. Run with: streamlit run app.py"""
 from pathlib import Path
 
+import altair as alt
 import pandas as pd
 import streamlit as st
 
@@ -13,6 +14,14 @@ WEIGHT_LABELS = {
     "weather": "Comfortable weather (more months is better)",
     "family": "Distance to family (closer is better)",
     "teams": "Pro teams nearby (more is better)",
+}
+# factor: (label in Head-to-Head, column holding the raw value, how to write it)
+COMPARE = {
+    "rent": ("Rent", "rent_2026_09", "${:,.0f} per month"),
+    "jobs": ("Job outlook", "finance_est_per_10k", "{:.1f} finance firms per 10k people"),
+    "weather": ("Weather", "comfortable_months", "{:.0f} comfortable months of 12"),
+    "family": ("Family", "family_miles", "{:,.0f} miles away"),
+    "teams": ("Pro teams", "teams_within_100mi", "{:.0f} teams within 100 miles"),
 }
 
 
@@ -98,7 +107,63 @@ with st.expander("Factor scores for these counties (0-100, best county = 100)"):
         },
     )
 
-st.caption(f"{len(counties):,} counties are ranked. {len(table) - len(counties):,} of "
+st.subheader("Head-to-Head")
+ranked_codes = sorted(counties["GEOID"], key=names.get)
+left, right = st.columns(2)
+first = left.selectbox("First county (type to search)", ranked_codes,
+                       index=ranked_codes.index("05007"), format_func=names.get, key="h2h_first")
+second = right.selectbox("Second county (type to search)", ranked_codes,
+                         index=ranked_codes.index("48113"), format_func=names.get, key="h2h_second")
+
+if first == second:
+    st.info("Pick two different counties to compare them.")
+else:
+    by_code = ranked.set_index("GEOID")
+    pair = [by_code.loc[first], by_code.loc[second]]
+    labels = [names[first], names[second]]
+    rows, winners, bars = [], [], []
+    for key, (factor, column, show) in COMPARE.items():
+        values = [p[column] for p in pair]
+        scores = [p[f"score_{key}"] for p in pair]
+        win = None if scores[0] == scores[1] else int(scores[1] > scores[0])
+        winners.append(win)
+        rows.append([factor, show.format(values[0]), show.format(values[1]),
+                     f"{scores[0]:.0f}", f"{scores[1]:.0f}", "Tie" if win is None else labels[win]])
+        bars += [{"Factor": factor, "County": name, "Score": score}
+                 for name, score in zip(labels, scores)]
+    fits = [p["fit_score"] for p in pair]
+    win = None if abs(fits[0] - fits[1]) < 1e-9 else int(fits[1] > fits[0])
+    winners.append(win)
+    rows.append(["Overall fit score", "", "", f"{fits[0]:.1f}", f"{fits[1]:.1f}",
+                 "Tie" if win is None else labels[win]])
+
+    columns = ["Factor", labels[0], labels[1], f"{labels[0]} score", f"{labels[1]} score", "Winner"]
+    comparison = pd.DataFrame(rows, columns=columns)
+
+    def highlight(row):
+        """Shade the winning county's value and score in one row."""
+        styles = [""] * len(columns)
+        win = winners[row.name]
+        if win is not None:
+            for position in (1 + win, 3 + win, 5):
+                if row.iloc[position]:  # the overall row has no raw value to shade
+                    styles[position] = "background-color: rgba(46, 160, 67, 0.35)"
+        return styles
+
+    st.dataframe(comparison.style.apply(highlight, axis=1), hide_index=True)
+    st.caption("Green marks the winner of each row. Scores run from 0 to 100, and the overall "
+               "fit score uses your current weights.")
+    # altair keeps the axis fixed at 0-100 and does not zoom when the page is scrolled
+    chart = alt.Chart(pd.DataFrame(bars)).mark_bar().encode(
+        x=alt.X("Factor:N", sort=None, title=None, axis=alt.Axis(labelAngle=0)),
+        xOffset=alt.XOffset("County:N", sort=labels),
+        y=alt.Y("Score:Q", scale=alt.Scale(domain=[0, 100]), title="Score (0-100)"),
+        color=alt.Color("County:N", sort=labels, legend=alt.Legend(orient="top", title=None)),
+        tooltip=["County", "Factor", alt.Tooltip("Score:Q", format=".0f")],
+    )
+    st.altair_chart(chart, use_container_width=True)
+
+st.caption(f"{len(counties):,} counties are ranked.{len(table) - len(counties):,} of "
            f"{len(table):,} are left out because a value is blank, mostly rent.")
 st.caption("Sources: rent, Zillow Observed Rent Index, September 2026 (Zillow). Finance firms, "
            "Census County Business Patterns 2023, per 2024 residents. Temperatures, NOAA "
