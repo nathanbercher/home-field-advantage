@@ -1,0 +1,143 @@
+team,league,county_fips,county_name,center_lat,center_lon
+Buffalo Bills,NFL,36029,Erie County,42.752759,-78.778192
+Miami Dolphins,NFL,12086,Miami-Dade County,25.616009,-80.50375
+New England Patriots,NFL,25021,Norfolk County,42.171741,-71.181111
+New York Jets,NFL,34003,Bergen County,40.959698,-74.074727
+Baltimore Ravens,NFL,24510,Baltimore city,39.300032,-76.610476
+Cincinnati Bengals,NFL,39061,Hamilton County,39.196927,-84.544187
+Cleveland Browns,NFL,39035,Cuyahoga County,41.555037,-81.604957
+Pittsburgh Steelers,NFL,42003,Allegheny County,40.469757,-79.980451
+Houston Texans,NFL,48201,Harris County,29.857273,-95.393037
+Indianapolis Colts,NFL,18097,Marion County,39.782976,-86.135794
+Jacksonville Jaguars,NFL,12031,Duval County,30.335245,-81.648113
+Tennessee Titans,NFL,47037,Davidson County,36.169129,-86.78479
+Denver Broncos,NFL,08031,Denver County,39.76185,-104.881105
+Kansas City Chiefs,NFL,29095,Jackson County,39.005364,-94.343211
+Las Vegas Raiders,NFL,32003,Clark County,36.21413,-115.014398
+Los Angeles Chargers,NFL,06037,Los Angeles County,34.196398,-118.261862
+Dallas Cowboys,NFL,48439,Tarrant County,32.772119,-97.291224
+New York Giants,NFL,34003,Bergen County,40.959698,-74.074727
+Philadelphia Eagles,NFL,42101,Philadelphia County,40.009376,-75.133346
+Washington Commanders,NFL,24033,Prince George's County,38.829278,-76.848188
+Chicago Bears,NFL,17031,Cook County,41.894294,-87.645455
+Detroit Lions,NFL,26163,Wayne County,42.284664,-83.261953
+Green Bay Packers,NFL,55009,Brown County,44.474024,-87.99613
+Minnesota Vikings,NFL,27053,Hennepin County,45.006121,-93.475228
+Atlanta Falcons,NFL,13121,Fulton County,33.790034,-84.468182
+Carolina Panthers,NFL,37119,Mecklenburg County,35.246862,-80.833832
+New Orleans Saints,NFL,22071,Orleans Parish,30.05342,-89.934502
+Tampa Bay Buccaneers,NFL,12057,Hillsborough County,27.893154,-82.379991
+Arizona Cardinals,NFL,04013,Maricopa County,33.345176,-112.49893
+Los Angeles Rams,NFL,06037,Los Angeles County,34.196398,-118.261862
+San Francisco 49ers,NFL,06085,Santa Clara County,37.221614,-121.68954
+Seattle Seahawks,NFL,53033,King County,47.490552,-121.833977
+Boston Celtics,NBA,25025,Suffolk County,42.338551,-71.018253
+Brooklyn Nets,NBA,36047,Kings County,40.635045,-73.95064
+New York Knicks,NBA,36061,New York County,40.776642,-73.970187
+Philadelphia 76ers,NBA,42101,Philadelphia County,40.009376,-75.133346
+Chicago Bulls,NBA,17031,Cook County,41.894294,-87.645455
+Cleveland Cavaliers,NBA,39035,Cuyahoga County,41.555037,-81.604957
+Detroit Pistons,NBA,26163,Wayne County,42.284664,-83.261953
+Indiana Pacers,NBA,18097,Marion County,39.782976,-86.135794
+Milwaukee Bucks,NBA,55079,Milwaukee County,42.912643,-87.862312
+Atlanta Hawks,NBA,13121,Fulton County,33.790034,-84.468182
+Charlotte Hornets,NBA,37119,Mecklenburg County,35.246862,-80.833832
+Miami Heat,NBA,12086,Miami-Dade County,25.616009,-80.50375
+Orlando Magic,NBA,12095,Orange County,28.514391,-81.323284
+Washington Wizards,NBA,11001,District of Columbia,38.904243,-77.016524
+Denver Nuggets,NBA,08031,Denver County,39.76185,-104.881105
+Minnesota Timberwolves,NBA,27053,Hennepin County,45.006121,-93.475228
+Oklahoma City Thunder,NBA,40109,Oklahoma County,35.554611,-97.409401
+Portland Trail Blazers,NBA,41051,Multnomah County,45.547711,-122.417363
+Utah Jazz,NBA,49035,Salt Lake County,40.667883,-111.92424
+Golden State Warriors,NBA,06075,San Francisco County,37.727239,-123.032229
+Los Angeles Clippers,NBA,06037,Los Angeles County,34.196398,-118.261862
+Los Angeles Lakers,NBA,06037,Los Angeles County,34.196398,-118.261862
+Phoenix Suns,NBA,04013,Maricopa County,33.345176,-112.49893
+Sacramento Kings,NBA,06067,Sacramento County,38.450136,-121.344329
+Dallas Mavericks,NBA,48113,Dallas County,32.766987,-96.778424
+Houston Rockets,NBA,48201,Harris County,29.857273,-95.393037
+Memphis Grizzlies,NBA,47157,Shelby County,35.184553,-89.894612
+New Orleans Pelicans,NBA,22071,Orleans Parish,30.05342,-89.934502
+San Antonio Spurs,NBA,48029,Bexar County,29.448671,-98.520147
+Baltimore Orioles,MLB,24510,Baltimore city,39.300032,-76.610476
+Boston Red Sox,MLB,25025,Suffolk County,42.338551,-71.018253
+New York Yankees,MLB,36005,Bronx County,40.848711,-73.852939
+Tampa Bay Rays,MLB,12103,Pinellas County,27.905342,-82.798066
+Chicago White Sox,MLB,17031,Cook County,41.894294,-87.645455
+Cleveland Guardians,MLB,39035,Cuyahoga County,41.555037,-81.604957
+Detroit Tigers,MLB,26163,Wayne County,42.284664,-83.261953
+Kansas City Royals,MLB,29095,Jackson County,39.005364,-94.343211
+Minnesota Twins,MLB,27053,Hennepin County,45.006121,-93.475228
+Athletics,MLB,06113,Yolo County,38.679609,-121.90275
+Houston Astros,MLB,48201,Harris County,29.857273,-95.393037
+Los Angeles Angels,MLB,06059,Orange County,33.675687,-117.777207
+Seattle Mariners,MLB,53033,King County,47.490552,-121.833977
+Texas Rangers,MLB,48439,Tarrant County,32.772119,-97.291224
+Atlanta Braves,MLB,13067,Cobb County,33.939926,-84.57411
+Miami Marlins,MLB,12086,Miami-Dade County,25.616009,-80.50375
+New York Mets,MLB,36081,Queens County,40.654658,-73.841209
+Philadelphia Phillies,MLB,42101,Philadelphia County,40.009376,-75.133346
+Washington Nationals,MLB,11001,District of Columbia,38.904243,-77.016524
+Chicago Cubs,MLB,17031,Cook County,41.894294,-87.645455
+Cincinnati Reds,MLB,39061,Hamilton County,39.196927,-84.544187
+Milwaukee Brewers,MLB,55079,Milwaukee County,42.912643,-87.862312
+Pittsburgh Pirates,MLB,42003,Allegheny County,40.469757,-79.980451
+St. Louis Cardinals,MLB,29510,St. Louis city,38.635699,-90.244582
+Arizona Diamondbacks,MLB,04013,Maricopa County,33.345176,-112.49893
+Colorado Rockies,MLB,08031,Denver County,39.76185,-104.881105
+Los Angeles Dodgers,MLB,06037,Los Angeles County,34.196398,-118.261862
+San Diego Padres,MLB,06073,San Diego County,33.023604,-116.776117
+San Francisco Giants,MLB,06075,San Francisco County,37.727239,-123.032229
+Boston Bruins,NHL,25025,Suffolk County,42.338551,-71.018253
+Buffalo Sabres,NHL,36029,Erie County,42.752759,-78.778192
+Detroit Red Wings,NHL,26163,Wayne County,42.284664,-83.261953
+Florida Panthers,NHL,12011,Broward County,26.193535,-80.476683
+Tampa Bay Lightning,NHL,12057,Hillsborough County,27.893154,-82.379991
+Carolina Hurricanes,NHL,37183,Wake County,35.789846,-78.650624
+Columbus Blue Jackets,NHL,39049,Franklin County,39.969875,-83.009086
+New Jersey Devils,NHL,34013,Essex County,40.7874,-74.246292
+New York Islanders,NHL,36059,Nassau County,40.729612,-73.589414
+New York Rangers,NHL,36061,New York County,40.776642,-73.970187
+Philadelphia Flyers,NHL,42101,Philadelphia County,40.009376,-75.133346
+Pittsburgh Penguins,NHL,42003,Allegheny County,40.469757,-79.980451
+Washington Capitals,NHL,11001,District of Columbia,38.904243,-77.016524
+Chicago Blackhawks,NHL,17031,Cook County,41.894294,-87.645455
+Colorado Avalanche,NHL,08031,Denver County,39.76185,-104.881105
+Dallas Stars,NHL,48113,Dallas County,32.766987,-96.778424
+Minnesota Wild,NHL,27123,Ramsey County,45.015204,-93.099965
+Nashville Predators,NHL,47037,Davidson County,36.169129,-86.78479
+St. Louis Blues,NHL,29510,St. Louis city,38.635699,-90.244582
+Utah Mammoth,NHL,49035,Salt Lake County,40.667883,-111.92424
+Anaheim Ducks,NHL,06059,Orange County,33.675687,-117.777207
+Los Angeles Kings,NHL,06037,Los Angeles County,34.196398,-118.261862
+San Jose Sharks,NHL,06085,Santa Clara County,37.221614,-121.68954
+Seattle Kraken,NHL,53033,King County,47.490552,-121.833977
+Vegas Golden Knights,NHL,32003,Clark County,36.21413,-115.014398
+Atlanta United FC,MLS,13121,Fulton County,33.790034,-84.468182
+Charlotte FC,MLS,37119,Mecklenburg County,35.246862,-80.833832
+Chicago Fire FC,MLS,17031,Cook County,41.894294,-87.645455
+FC Cincinnati,MLS,39061,Hamilton County,39.196927,-84.544187
+Columbus Crew,MLS,39049,Franklin County,39.969875,-83.009086
+D.C. United,MLS,11001,District of Columbia,38.904243,-77.016524
+Inter Miami CF,MLS,12086,Miami-Dade County,25.616009,-80.50375
+Nashville SC,MLS,47037,Davidson County,36.169129,-86.78479
+New England Revolution,MLS,25021,Norfolk County,42.171741,-71.181111
+New York City FC,MLS,36005,Bronx County,40.848711,-73.852939
+New York Red Bulls,MLS,34017,Hudson County,40.731375,-74.078601
+Orlando City SC,MLS,12095,Orange County,28.514391,-81.323284
+Philadelphia Union,MLS,42045,Delaware County,39.916685,-75.398818
+Austin FC,MLS,48453,Travis County,30.239513,-97.69127
+Colorado Rapids,MLS,08001,Adams County,39.874325,-104.331872
+FC Dallas,MLS,48085,Collin County,33.194482,-96.579428
+Houston Dynamo FC,MLS,48201,Harris County,29.857273,-95.393037
+Sporting Kansas City,MLS,20209,Wyandotte County,39.115384,-94.763087
+LA Galaxy,MLS,06037,Los Angeles County,34.196398,-118.261862
+Los Angeles FC,MLS,06037,Los Angeles County,34.196398,-118.261862
+Minnesota United FC,MLS,27123,Ramsey County,45.015204,-93.099965
+Portland Timbers,MLS,41051,Multnomah County,45.547711,-122.417363
+Real Salt Lake,MLS,49035,Salt Lake County,40.667883,-111.92424
+San Diego FC,MLS,06073,San Diego County,33.023604,-116.776117
+San Jose Earthquakes,MLS,06085,Santa Clara County,37.221614,-121.68954
+Seattle Sounders FC,MLS,53033,King County,47.490552,-121.833977
+St. Louis City SC,MLS,29510,St. Louis city,38.635699,-90.244582

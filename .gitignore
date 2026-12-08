@@ -12,6 +12,8 @@ data_clean/*
 !data_clean/county_table.csv
 !data_clean/app_county_factors.csv
 !data_clean/factor_sources.csv
+!data_clean/county_shapes.geojson
+!data_clean/app_team_pins.csv
 
 # local machine files
 .DS_Store

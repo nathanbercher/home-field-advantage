@@ -1,4 +1,5 @@
-"""Main page: rank counties and compare two of them."""
+"""Main page: rank counties, map them and compare two of them."""
+import json
 from pathlib import Path
 
 import altair as alt
@@ -7,9 +8,11 @@ import streamlit as st
 
 from scoring import (NO_PICK, PICK_POINTS, complete_counties, draft_points, rank_counties,
                      whole_percents)
+from scouting_map import county_map
 from theme import GOLD, INK, MEDALS, TURF, WHITE, podium, scoreboard
 
-TABLE = Path(__file__).parent.parent / "data_clean" / "app_county_factors.csv"
+DATA = Path(__file__).parent.parent / "data_clean"
+TABLE = DATA / "app_county_factors.csv"
 WEIGHT_LABELS = {
     "rent": "Rent (lower is better)",
     "jobs": "Job outlook (more finance firms is better)",
@@ -41,6 +44,14 @@ COMPARE = {
 def load():
     # GEOID is the 5-digit county code: read it as text so the leading zeros stay
     return pd.read_csv(TABLE, dtype={"GEOID": str})
+
+
+@st.cache_resource
+def load_map_files():
+    # both files are saved in the repo, so nothing is downloaded while the app runs
+    shapes = json.loads((DATA / "county_shapes.geojson").read_text())
+    pins = pd.read_csv(DATA / "app_team_pins.csv", dtype={"county_fips": str})
+    return shapes, pins
 
 
 def seed_sliders():
@@ -181,6 +192,14 @@ with st.expander("Factor scores for these counties (0-100, best county = 100)"):
         },
     )
 
+st.header("Scouting Map")
+shapes, pins = load_map_files()
+st.plotly_chart(county_map(shapes, table, ranked, pins), theme=None,
+                config={"scrollZoom": False, "displaylogo": False})
+st.caption("Darker means a better fit with your current weights. Hover a county for its score and "
+           "rank, or a red pin for its teams. Pins sit at the center of the venue's county. Puerto "
+           "Rico is outside this map view and has no ranked county. Teams in Canada are not shown.")
+
 st.header("Head-to-Head Matchup")
 ranked_codes = sorted(counties["GEOID"], key=names.get)
 left, right = st.columns(2)
@@ -224,4 +243,4 @@ st.caption(f"{len(counties):,} counties are ranked. {len(table) - len(counties):
 st.caption("Sources: rent, Zillow Observed Rent Index, September 2026 (Zillow). Finance firms, "
            "Census County Business Patterns 2023, per 2024 residents. Temperatures, NOAA "
            "nClimDiv 1991-2020. Teams, Wikipedia league pages, US venues only. Distances are "
-           "straight lines between county centers.")
+           "straight lines between county centers. County outlines, Census Bureau 2025.")
