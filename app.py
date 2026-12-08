@@ -1,13 +1,12 @@
 """Home Field Advantage, a county fit score app. Run with: streamlit run app.py"""
 import streamlit as st
 
-from scoring import MATCHUPS, match_key
 from theme import CSS
 
-# starting value of every control on the main page
+# starting value of everything a visitor can change on the main page
 DEFAULTS = {
-    # every bracket matchup starts unanswered
-    **{match_key(a, b): None for a, b in MATCHUPS},
+    "bracket_step": 0,  # the matchup on screen, counted from 0; 10 means the bracket is finished
+    "bracket_answers": {},  # matchup number: the factor chosen, or a tie
     "family": "05007",  # Benton County, AR
     "temps": (55, 75),
     "h2h_first": "05007",

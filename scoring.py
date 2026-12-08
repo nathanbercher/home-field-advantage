@@ -19,10 +19,6 @@ MATCHUPS = list(combinations(FACTORS, 2))
 TIE = "tie"
 
 
-def match_key(a, b):
-    return f"match_{a}_{b}"
-
-
 def bracket_records(answers):
     """answers: {(a, b): a, b, TIE or None if unanswered}. Returns [wins, losses, ties] per factor."""
     records = {factor: [0, 0, 0] for factor in FACTORS}

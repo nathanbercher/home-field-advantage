@@ -6,20 +6,19 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from scoring import (MATCHUPS, TIE, bracket_points, bracket_records, complete_counties, match_key,
-                     rank_counties)
+from scoring import MATCHUPS, TIE, bracket_points, bracket_records, complete_counties, rank_counties
 from scouting_map import county_map
-from theme import GOLD, INK, MEDALS, TURF, WHITE, podium, scoreboard
+from theme import GOLD, INK, MEDALS, TURF, WHITE, matchup_card, podium, scoreboard
 
 DATA = Path(__file__).parent.parent / "data_clean"
 TABLE = DATA / "app_county_factors.csv"
-# names used in the Priority Bracket
-BRACKET_LABELS = {
-    "rent": "Rent",
-    "jobs": "Job outlook",
-    "weather": "Comfortable weather",
-    "family": "Family distance",
-    "teams": "Pro teams nearby",
+# factor: (icon, name in the Priority Bracket, what counts as better)
+CONTENDERS = {
+    "rent": ("💵", "Rent", "Lower rent"),
+    "jobs": ("💼", "Job outlook", "More finance firms"),
+    "weather": ("☀️", "Comfortable weather", "More comfortable months"),
+    "family": ("🏠", "Family distance", "Closer to family"),
+    "teams": ("🏟️", "Pro teams nearby", "More pro teams"),
 }
 # factor: (label in Head-to-Head, column holding the raw value, how to write it)
 COMPARE = {
@@ -45,6 +44,23 @@ def load_map_files():
     return shapes, pins
 
 
+def choose(step, answer):
+    """Record the answer to one matchup and move to the next."""
+    st.session_state["bracket_answers"][step] = answer
+    st.session_state["bracket_step"] = step + 1
+    if step + 1 == len(MATCHUPS):
+        st.session_state["celebrate"] = True
+
+
+def go_back():
+    st.session_state["bracket_step"] -= 1
+
+
+def start_over():
+    st.session_state["bracket_answers"] = {}
+    st.session_state["bracket_step"] = 0
+
+
 table = load()
 counties = complete_counties(table)
 names = dict(zip(table["GEOID"], table["NAME"] + ", " + table["USPS"]))
@@ -62,35 +78,45 @@ with st.sidebar:
                "(1991-2020), is in this range.")
 
 st.header("Priority Bracket")
-st.caption("Each factor meets every other factor once. A win is worth 1 point and a tie 0.5 each. "
-           "Better means lower rent, more finance firms, more comfortable months, a shorter distance "
-           "to family and more pro teams.")
-games, board = st.columns([3, 2], gap="large")
-answers = {}
-with games:
-    for game, (a, b) in enumerate(MATCHUPS, start=1):
-        answers[a, b] = st.radio(
-            f"Matchup {game}: Which matters more to you?", [a, b, TIE], horizontal=True,
-            format_func=lambda k: BRACKET_LABELS.get(k, "Tie"), key=match_key(a, b))
+step = st.session_state["bracket_step"]
+answers = st.session_state["bracket_answers"]
+finished = step == len(MATCHUPS)
+st.progress(step / len(MATCHUPS),
+            text=f"All {len(MATCHUPS)} matchups played" if finished
+            else f"Matchup {step + 1} of {len(MATCHUPS)}")
 
-records = bracket_records(answers)
-weights = bracket_points(records)  # points out of 10, so each point is 10% of the fit score
-answered = sum(answer is not None for answer in answers.values())
-with board:
-    st.subheader("Bracket Standings")
-    st.progress(answered / len(MATCHUPS), text=f"{answered} of {len(MATCHUPS)} matchups answered")
-    lines = ["| Factor | W–L–T | Weight |", "|---|---|---|"]
-    for key in sorted(weights, key=weights.get, reverse=True):
-        lines.append(f"| {BRACKET_LABELS[key]} | {'–'.join(map(str, records[key]))} "
-                     f"| {weights[key] / len(MATCHUPS):.0%} |")
-    st.markdown("\n".join(lines))
-    st.caption("Weight = points ÷ 10. The weights add to 100% once all 10 matchups are answered.")
+if not finished:
+    a, b = MATCHUPS[step]
+    st.html(matchup_card(step + 1, CONTENDERS[a], CONTENDERS[b]))
+    with st.container(key="picks"):
+        for column, answer, side in zip(st.columns(3), [a, TIE, b], ["left", "tie", "right"]):
+            label = "Tie" if answer == TIE else CONTENDERS[answer][1]
+            chosen = answers.get(step) == answer  # marked when the visitor comes back to a matchup
+            column.button(f"✓ {label}" if chosen else label, key=f"pick_{side}", on_click=choose,
+                          args=(step, answer), type="primary" if chosen else "secondary",
+                          use_container_width=True)
 
-if answered < len(MATCHUPS):
-    left_to_go = len(MATCHUPS) - answered
-    st.info(f"Answer {left_to_go} more {'matchup' if left_to_go == 1 else 'matchups'} to see the "
-            "county rankings, the Scouting Map and the Head-to-Head Matchup.")
+back, restart, _ = st.columns([1, 1, 4])
+back.button("← Back", on_click=go_back, disabled=step == 0, use_container_width=True)
+restart.button("Start Over", on_click=start_over, disabled=not answers, use_container_width=True)
+
+if not finished:
+    st.caption("A win is worth 1 point and a tie gives each side 0.5. The county rankings appear "
+               f"after matchup {len(MATCHUPS)}.")
     st.stop()
+
+records = bracket_records({MATCHUPS[number]: answer for number, answer in answers.items()})
+weights = bracket_points(records)  # points out of 10, so each point is 10% of the fit score
+if st.session_state.pop("celebrate", False):
+    st.balloons()
+st.html('<div class="champion">🏆 Bracket complete!</div>')
+st.subheader("Bracket Standings")
+lines = ["| Factor | W–L–T | Weight |", "|---|---|---|"]
+for key in sorted(weights, key=weights.get, reverse=True):
+    lines.append(f"| {CONTENDERS[key][1]} | {'–'.join(map(str, records[key]))} "
+                 f"| {weights[key] / len(MATCHUPS):.0%} |")
+st.markdown("\n".join(lines))
+st.caption("Weight = points ÷ 10.")
 
 home = table.loc[table["GEOID"] == family].iloc[0]
 ranked = rank_counties(counties, weights, home["center_lat"], home["center_lon"], low, high)

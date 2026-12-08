@@ -1,4 +1,4 @@
-"""Colors and hand-built pieces of the Home Field Advantage look: podium and scoreboard."""
+"""Colors and hand-built pieces of the Home Field Advantage look: matchup card, podium, scoreboard."""
 from html import escape
 
 GOLD, SILVER, BRONZE = "#FFC72C", "#C9D1D9", "#D08C4A"
@@ -36,7 +36,35 @@ h2, h3 {{ border-bottom: 3px solid {GOLD}; }}
 .board .tag {{ font-size: 0.75rem; font-weight: 700; letter-spacing: 0.15em; }}
 .board .final {{ color: {GOLD}; font-size: 1.15rem; font-weight: 700; text-transform: uppercase; }}
 
+.matchup {{ display: flex; align-items: stretch; gap: 0.8rem; font-family: Oswald, sans-serif;
+            text-align: center; animation: slide-in 0.45s ease-out; }}
+.contender {{ flex: 1; min-width: 0; background: #03140E; border: 3px solid {GOLD}; border-radius: 12px;
+              padding: 1.4rem 0.6rem; }}
+.contender .icon {{ font-size: 2.8rem; line-height: 1.2; }}
+.contender .factor {{ font-size: 1.9rem; font-weight: 700; text-transform: uppercase; line-height: 1.2; }}
+.contender .better {{ color: #A9CDBB; font-size: 1rem; font-weight: 500; }}
+.versus {{ align-self: center; color: {GOLD}; font-size: 2.6rem; font-weight: 700; }}
+.question {{ text-align: center; font-family: Oswald, sans-serif; font-size: 1.4rem; font-weight: 600; }}
+@keyframes slide-in {{ from {{ opacity: 0; transform: translateX(60px); }}
+                       to {{ opacity: 1; transform: translateX(0); }} }}
+
+.st-key-picks button {{ min-height: 4.5rem; border: 2px solid {GOLD}; }}
+.st-key-picks button p {{ font-family: Oswald, sans-serif; font-size: 1.35rem; font-weight: 600; }}
+.st-key-picks button[kind="primary"] {{ color: {INK}; }}
+
+.champion {{ text-align: center; font-family: Oswald, sans-serif; font-size: 1.8rem; font-weight: 700;
+             text-transform: uppercase; color: {INK}; background: {GOLD}; border-radius: 10px;
+             padding: 0.8rem; animation: pop-in 0.6s ease-out; }}
+@keyframes pop-in {{ 0% {{ opacity: 0; transform: scale(0.6); }} 70% {{ transform: scale(1.05); }}
+                     100% {{ opacity: 1; transform: scale(1); }} }}
+
+@media (prefers-reduced-motion: reduce) {{
+  .matchup, .champion {{ animation: none; }}
+}}
+
 @media (max-width: 640px) {{
+  .contender .factor {{ font-size: 1.2rem; }}
+  .versus {{ font-size: 1.6rem; }}
   .podium {{ flex-direction: column; align-items: stretch; }}
   .step {{ order: 0; }}
   .step .block {{ height: auto; padding-bottom: 0.7rem; border-radius: 0 0 8px 8px; }}
@@ -56,6 +84,14 @@ def podium(places):
         f'<div class="fit">Fit {fit:.1f}</div></div></div>'
         for place, (label, (name, fit)) in enumerate(zip(["1ST", "2ND", "3RD"], places), start=1))
     return f'<div class="podium">{steps}</div>'
+
+
+def matchup_card(number, left, right):
+    """left and right: (icon, factor name, what counts as better). The number restarts the animation."""
+    sides = [f'<div class="contender"><div class="icon">{icon}</div><div class="factor">{escape(name)}</div>'
+             f'<div class="better">{escape(better)}</div></div>' for icon, name, better in (left, right)]
+    return (f'<div class="matchup" data-matchup="{number}">{sides[0]}<div class="versus">VS</div>{sides[1]}</div>'
+            '<p class="question">Which matters more to you?</p>')
 
 
 def _side(content, won):

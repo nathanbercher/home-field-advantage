@@ -52,15 +52,16 @@ st.markdown("Source links: " + " · ".join(
 
 st.header("From the Priority Bracket to weights")
 st.write(f"The bracket pairs each of the five factors with each of the others, which makes "
-         f"{len(MATCHUPS)} matchups. For each one you answer \"Which matters more to you?\" with one "
+         f"{len(MATCHUPS)} matchups, shown one at a time. For each one you answer \"Which matters more to you?\" with one "
          "factor, the other, or Tie. A win is worth 1 point. A tie gives each of the two factors 0.5. "
          f"There is always 1 point at stake in a matchup, so all the points add up to {len(MATCHUPS)}.")
 st.latex(r"\text{weight} = \frac{\text{that factor's points}}{10}")
 st.markdown("**A factor that loses every matchup has 0 points and gets 0% weight,** so it does not "
             "affect the ranking at all. A factor that wins all four of its matchups gets 40%, the most "
             "any one factor can get. Answering Tie every time gives each factor 20%.")
-st.write("The county rankings, the map and the Head-to-Head Matchup appear once all "
-         f"{len(MATCHUPS)} matchups are answered. For example, these answers:")
+st.write(f"Back lets you change an earlier answer and Start Over clears them all. After matchup "
+         f"{len(MATCHUPS)} you see your bracket standings, followed by the county rankings, the map and "
+         "the Head-to-Head Matchup. For example, these answers:")
 
 
 def answer_name(answer):
