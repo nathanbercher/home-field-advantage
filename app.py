@@ -5,7 +5,10 @@ from theme import CSS
 
 # starting value of every control on the main page
 DEFAULTS = {
-    "weight_rent": 5, "weight_jobs": 5, "weight_weather": 5, "weight_family": 5, "weight_teams": 5,
+    "pick_1": "rent", "pick_2": "jobs", "pick_3": "weather", "pick_4": "family", "pick_5": "teams",
+    "fine_tune": False,
+    # sliders start at twice the draft points, which gives the same weights
+    "weight_rent": 10, "weight_jobs": 8, "weight_weather": 6, "weight_family": 4, "weight_teams": 2,
     "family": "05007",  # Benton County, AR
     "temps": (55, 75),
     "h2h_first": "05007",

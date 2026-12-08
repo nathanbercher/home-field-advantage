@@ -12,6 +12,31 @@ FACTORS = {
     "family": ("family_miles", False),
     "teams": ("teams_within_100mi", True),
 }
+# Draft Day: points for the 1st to 5th pick; an undrafted factor gets 0
+PICK_POINTS = [5, 4, 3, 2, 1]
+NO_PICK = "none"
+
+
+def draft_points(picks):
+    """picks: the factor taken with the 1st to 5th pick, or NO_PICK. Returns points per factor."""
+    points = dict.fromkeys(FACTORS, 0)
+    for factor, value in zip(picks, PICK_POINTS):
+        if factor != NO_PICK:
+            points[factor] = value
+    return points
+
+
+def whole_percents(weights):
+    """Each weight as a whole percent of the total, rounded so that they add to exactly 100."""
+    total = sum(weights.values())
+    if not total:
+        return dict.fromkeys(weights, 0)
+    shares = {k: w * 100 // total for k, w in weights.items()}
+    # the percents lost to rounding down go to the largest remainders
+    by_remainder = sorted(weights, key=lambda k: weights[k] * 100 % total, reverse=True)
+    for k in by_remainder[:100 - sum(shares.values())]:
+        shares[k] += 1
+    return shares
 
 
 def complete_counties(table):

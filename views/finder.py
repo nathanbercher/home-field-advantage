@@ -5,7 +5,8 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from scoring import complete_counties, rank_counties
+from scoring import (NO_PICK, PICK_POINTS, complete_counties, draft_points, rank_counties,
+                     whole_percents)
 from theme import GOLD, INK, MEDALS, TURF, WHITE, podium, scoreboard
 
 TABLE = Path(__file__).parent.parent / "data_clean" / "app_county_factors.csv"
@@ -16,6 +17,16 @@ WEIGHT_LABELS = {
     "family": "Distance to family (closer is better)",
     "teams": "Pro teams nearby (more is better)",
 }
+# short names that fit the pick dropdowns and still say which way is better
+DRAFT_LABELS = {
+    "rent": "Cheaper rent",
+    "jobs": "More finance firms",
+    "weather": "Nicer weather",
+    "family": "Closer to family",
+    "teams": "More pro teams",
+}
+PICKS = ["1st pick", "2nd pick", "3rd pick", "4th pick", "5th pick"]
+SLOTS = [f"pick_{n}" for n in range(1, 6)]
 # factor: (label in Head-to-Head, column holding the raw value, how to write it)
 COMPARE = {
     "rent": ("Rent", "rent_2026_09", "${:,.0f} per month"),
@@ -32,23 +43,56 @@ def load():
     return pd.read_csv(TABLE, dtype={"GEOID": str})
 
 
+def seed_sliders():
+    """Set the sliders to match the draft."""
+    points = draft_points([st.session_state[slot] for slot in SLOTS])
+    for key, value in points.items():
+        st.session_state[f"weight_{key}"] = 2 * value
+
+
+def make_pick(index):
+    """A factor can be drafted once: if it already had a pick, the two picks trade places."""
+    new = st.session_state[SLOTS[index]]
+    for other, slot in enumerate(SLOTS):
+        if other != index and new != NO_PICK and st.session_state[slot] == new:
+            st.session_state[slot] = st.session_state["drafted"][index]
+    seed_sliders()
+
+
 table = load()
 counties = complete_counties(table)
 names = dict(zip(table["GEOID"], table["NAME"] + ", " + table["USPS"]))
 
 st.title("Home Field Advantage")
-st.write("Where could you live? Set what matters to you and see which counties come out on top.")
+st.write("Where could you live? Draft what matters to you and see which counties come out on top.")
 
 with st.sidebar:
-    st.header("What matters to you")
-    weights, shares = {}, {}
-    for key, label in WEIGHT_LABELS.items():
-        weights[key] = st.slider(label, 0, 10, key=f"weight_{key}")
-        shares[key] = st.empty()
+    st.header("Draft Day")
+    st.caption("Draft what matters most first. A factor you leave undrafted does not count.")
+    for index, (slot, label) in enumerate(zip(SLOTS, PICKS)):
+        unit = "point" if PICK_POINTS[index] == 1 else "points"
+        st.selectbox(f"{label} ({PICK_POINTS[index]} {unit})", [NO_PICK, *WEIGHT_LABELS],
+                     format_func=lambda k: DRAFT_LABELS.get(k, "No pick"), key=slot,
+                     on_change=make_pick, args=(index,))
+    picks = [st.session_state[slot] for slot in SLOTS]
+    st.session_state["drafted"] = picks
+
+    fine_tune = st.toggle("Fine-tune with sliders", key="fine_tune", on_change=seed_sliders)
+    if fine_tune:
+        st.caption("The sliders start from your draft and replace it. Changing a pick resets them.")
+        weights = {key: st.slider(label, 0, 10, key=f"weight_{key}")
+                   for key, label in WEIGHT_LABELS.items()}
+    else:
+        weights = draft_points(picks)
     total = sum(weights.values())
-    for key, slot in shares.items():
-        share = weights[key] / total * 100 if total else 0
-        slot.caption(f"{share:.0f}% of the fit score")
+
+    st.subheader("Weights from your sliders" if fine_tune else "Weights from your draft")
+    shares = whole_percents(weights)
+    lines = ["| Factor | Pick | Weight |", "|---|---|---|"]
+    for key in sorted(weights, key=weights.get, reverse=True):
+        pick = PICKS[picks.index(key)].split()[0] if key in picks else "Undrafted"
+        lines.append(f"| {COMPARE[key][0]} | {pick} | {shares[key]}% |")
+    st.markdown("\n".join(lines))
 
     st.header("Your details")
     codes = sorted(names, key=names.get)
@@ -59,7 +103,8 @@ with st.sidebar:
                "(1991-2020), is in this range.")
 
 if total == 0:
-    st.warning("Move at least one weight above 0 to rank the counties.")
+    st.warning("Move at least one slider above 0 to rank the counties." if fine_tune
+               else "Draft at least one factor to rank the counties.")
     st.stop()
 
 home = table.loc[table["GEOID"] == family].iloc[0]

@@ -4,11 +4,14 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from scoring import FACTORS, MONTHS, complete_counties, rank_counties
+from scoring import (FACTORS, MONTHS, PICK_POINTS, complete_counties, draft_points, rank_counties,
+                     whole_percents)
 
 DATA = Path(__file__).parent.parent / "data_clean"
-# the worked example: slider settings chosen so the percentages come out round
-EXAMPLE_WEIGHTS = {"rent": 8, "jobs": 5, "weather": 4, "family": 2, "teams": 1}
+# the worked example: the factors taken with the 1st to 5th pick
+EXAMPLE_PICKS = ["rent", "jobs", "weather", "family", "teams"]
+EXAMPLE_WEIGHTS = draft_points(EXAMPLE_PICKS)
+PICKS = ["1st", "2nd", "3rd", "4th", "5th"]
 EXAMPLE_COUNTY, EXAMPLE_FAMILY = "48113", "05007"
 EXAMPLE_LOW, EXAMPLE_HIGH = 55, 75
 SHOW = {"rent": "${:,.0f} a month", "jobs": "{:.1f} per 10,000 residents", "weather": "{:.0f} months",
@@ -30,7 +33,7 @@ dates = dict(zip(sources["key"], sources["data_date"]))
 
 st.title("How this works")
 st.write("This app lines up US counties by how well they match what you say matters to you. "
-         "You choose how much each of five things counts, and each county gets a fit score "
+         "You draft five things in the order they matter to you, and each county gets a fit score "
          "from 0 to 100. Treat it as a way to find places worth a closer look.")
 
 st.header("The five factors")
@@ -42,18 +45,35 @@ st.markdown("\n".join(lines))
 st.markdown("Source links: " + " · ".join(
     f"[{r.factor}]({r.source_url}) (retrieved {r.retrieved})" for r in sources.itertuples()))
 
-st.header("From sliders to weights")
-st.write("Each slider goes from 0 to 10. A factor's weight is its slider divided by the total of "
-         "all five sliders, shown as a percent. Only the sizes compared with each other matter: "
-         "setting every slider to 2 gives the same result as setting every slider to 8. A slider "
-         "at 0 means that factor does not count.")
-st.latex(r"\text{weight} = \frac{\text{that factor's slider}}{\text{total of all five sliders}} "
+st.header("From draft picks to weights")
+st.write("On Draft Day you pick the five factors in order, starting with the one that matters most. "
+         "Each pick is worth points. A factor you do not pick is undrafted, gets 0 points and does "
+         "not count. A factor can be drafted only once, so picking it again makes the two picks "
+         "trade places.")
+st.table(pd.DataFrame({"Pick": PICKS + ["Undrafted"], "Points": PICK_POINTS + [0]}).set_index("Pick"))
+st.write("A factor's weight is its points divided by the total points of your draft, shown as a "
+         "percent, so the weights add to 100%. Percents are rounded to whole numbers in a way that "
+         "keeps the total at exactly 100.")
+st.latex(r"\text{weight} = \frac{\text{that factor's points}}{\text{total points drafted}} "
          r"\times 100\%")
 total = sum(EXAMPLE_WEIGHTS.values())
-st.write(f"For example, with these settings the sliders add up to {total}:")
+shares = whole_percents(EXAMPLE_WEIGHTS)
+st.write(f"For example, drafting all five in this order gives {total} points in total:")
 st.table(pd.DataFrame(
-    [[labels[k], w, f"{w} ÷ {total} = {w / total:.0%}"] for k, w in EXAMPLE_WEIGHTS.items()],
-    columns=["Factor", "Slider", "Weight"]).set_index("Factor"))
+    [[PICKS[i], labels[k], PICK_POINTS[i], f"{PICK_POINTS[i]} ÷ {total} = {shares[k]}%"]
+     for i, k in enumerate(EXAMPLE_PICKS)],
+    columns=["Pick", "Factor", "Points", "Weight"]).set_index("Pick"))
+short = draft_points(EXAMPLE_PICKS[:3])
+percents = ", ".join(f"{whole_percents(short)[k]}%" for k in EXAMPLE_PICKS[:3])
+st.write(f"Drafting only the first three gives {sum(short.values())} points in total, so their "
+         f"weights are {percents} and the other two are 0%.")
+
+st.subheader("Fine-tuning with sliders")
+st.write("If you switch on \"Fine-tune with sliders\", each factor gets a slider from 0 to 10 that "
+         "starts at twice its draft points, so nothing changes until you move one. A weight is then "
+         "its slider divided by the total of all five sliders. A slider at 0 means that factor does "
+         "not count. Changing a pick resets the sliders to match the draft, and switching them off "
+         "goes back to the draft.")
 
 st.header("From weights to a fit score")
 st.subheader("Step 1: score each factor from 0 to 100")
@@ -68,7 +88,8 @@ st.subheader("Step 2: take the weighted average")
 st.write("Multiply each factor score by its weight, then add the five results.")
 st.latex(r"\text{fit score} = \frac{w_{1}s_{1} + w_{2}s_{2} + w_{3}s_{3} + w_{4}s_{4} + w_{5}s_{5}}"
          r"{w_{1} + w_{2} + w_{3} + w_{4} + w_{5}}")
-st.caption("w is a slider setting and s is that factor's score.")
+st.caption("w is a factor's draft points (or its slider setting if you fine-tune) and s is that "
+           "factor's score.")
 
 st.subheader(f"Worked example: {names[EXAMPLE_COUNTY]}")
 home = table.loc[table["GEOID"] == EXAMPLE_FAMILY].iloc[0]
@@ -76,9 +97,9 @@ ranked = rank_counties(counties, EXAMPLE_WEIGHTS, home["center_lat"], home["cent
                        EXAMPLE_LOW, EXAMPLE_HIGH)
 county = ranked.loc[ranked["GEOID"] == EXAMPLE_COUNTY].iloc[0]
 st.write(f"Family lives in {names[EXAMPLE_FAMILY]}, a comfortable month is "
-         f"{EXAMPLE_LOW} to {EXAMPLE_HIGH}°F, and the sliders are set as above. "
+         f"{EXAMPLE_LOW} to {EXAMPLE_HIGH}°F, and all five are drafted in the order above. "
          f"{len(counties):,} counties are being compared. These settings are fixed for the "
-         "example and do not follow your sliders.")
+         "example and do not follow your draft.")
 rows = []
 for key, (column, higher) in FACTORS.items():
     values = ranked[column] if higher else -ranked[column]
@@ -88,7 +109,7 @@ for key, (column, higher) in FACTORS.items():
     weight = EXAMPLE_WEIGHTS[key] / total
     rows.append([labels[key], SHOW[key].format(county[column]),
                  f"{beats:,} ÷ {most:,}" if most else "all tied", f"{score:.1f}",
-                 f"{weight:.0%}", f"{score * weight:.1f}"])
+                 f"{shares[key]}%", f"{score * weight:.1f}"])
 st.table(pd.DataFrame(rows, columns=["Factor", "The county's value", "Beats ÷ best beats",
                                      "Score", "Weight", "Score × weight"]).set_index("Factor"))
 st.markdown(f"Adding the last column gives a **fit score of {county['fit_score']:.1f}** "
