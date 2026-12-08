@@ -1,4 +1,6 @@
 """Factor values, 0-100 factor scores and the fit score used by app.py."""
+from itertools import combinations
+
 import numpy as np
 import pandas as pd
 
@@ -12,31 +14,31 @@ FACTORS = {
     "family": ("family_miles", False),
     "teams": ("teams_within_100mi", True),
 }
-# Draft Day: points for the 1st to 5th pick; an undrafted factor gets 0
-PICK_POINTS = [5, 4, 3, 2, 1]
-NO_PICK = "none"
+# Priority Bracket: every factor meets every other factor once, 10 matchups in all
+MATCHUPS = list(combinations(FACTORS, 2))
+TIE = "tie"
 
 
-def draft_points(picks):
-    """picks: the factor taken with the 1st to 5th pick, or NO_PICK. Returns points per factor."""
-    points = dict.fromkeys(FACTORS, 0)
-    for factor, value in zip(picks, PICK_POINTS):
-        if factor != NO_PICK:
-            points[factor] = value
-    return points
+def match_key(a, b):
+    return f"match_{a}_{b}"
 
 
-def whole_percents(weights):
-    """Each weight as a whole percent of the total, rounded so that they add to exactly 100."""
-    total = sum(weights.values())
-    if not total:
-        return dict.fromkeys(weights, 0)
-    shares = {k: w * 100 // total for k, w in weights.items()}
-    # the percents lost to rounding down go to the largest remainders
-    by_remainder = sorted(weights, key=lambda k: weights[k] * 100 % total, reverse=True)
-    for k in by_remainder[:100 - sum(shares.values())]:
-        shares[k] += 1
-    return shares
+def bracket_records(answers):
+    """answers: {(a, b): a, b, TIE or None if unanswered}. Returns [wins, losses, ties] per factor."""
+    records = {factor: [0, 0, 0] for factor in FACTORS}
+    for (a, b), answer in answers.items():
+        if answer == TIE:
+            records[a][2] += 1
+            records[b][2] += 1
+        elif answer is not None:
+            records[answer][0] += 1
+            records[b if answer == a else a][1] += 1
+    return records
+
+
+def bracket_points(records):
+    """A win is 1 point and a tie 0.5. A factor's weight is its points out of the 10 matchups."""
+    return {factor: wins + 0.5 * ties for factor, (wins, losses, ties) in records.items()}
 
 
 def complete_counties(table):

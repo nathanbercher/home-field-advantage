@@ -1,14 +1,13 @@
 """Home Field Advantage, a county fit score app. Run with: streamlit run app.py"""
 import streamlit as st
 
+from scoring import MATCHUPS, match_key
 from theme import CSS
 
 # starting value of every control on the main page
 DEFAULTS = {
-    "pick_1": "rent", "pick_2": "jobs", "pick_3": "weather", "pick_4": "family", "pick_5": "teams",
-    "fine_tune": False,
-    # sliders start at twice the draft points, which gives the same weights
-    "weight_rent": 10, "weight_jobs": 8, "weight_weather": 6, "weight_family": 4, "weight_teams": 2,
+    # every bracket matchup starts unanswered
+    **{match_key(a, b): None for a, b in MATCHUPS},
     "family": "05007",  # Benton County, AR
     "temps": (55, 75),
     "h2h_first": "05007",

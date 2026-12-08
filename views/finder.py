@@ -6,30 +6,21 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from scoring import (NO_PICK, PICK_POINTS, complete_counties, draft_points, rank_counties,
-                     whole_percents)
+from scoring import (MATCHUPS, TIE, bracket_points, bracket_records, complete_counties, match_key,
+                     rank_counties)
 from scouting_map import county_map
 from theme import GOLD, INK, MEDALS, TURF, WHITE, podium, scoreboard
 
 DATA = Path(__file__).parent.parent / "data_clean"
 TABLE = DATA / "app_county_factors.csv"
-WEIGHT_LABELS = {
-    "rent": "Rent (lower is better)",
-    "jobs": "Job outlook (more finance firms is better)",
-    "weather": "Comfortable weather (more months is better)",
-    "family": "Distance to family (closer is better)",
-    "teams": "Pro teams nearby (more is better)",
+# names used in the Priority Bracket
+BRACKET_LABELS = {
+    "rent": "Rent",
+    "jobs": "Job outlook",
+    "weather": "Comfortable weather",
+    "family": "Family distance",
+    "teams": "Pro teams nearby",
 }
-# short names that fit the pick dropdowns and still say which way is better
-DRAFT_LABELS = {
-    "rent": "Cheaper rent",
-    "jobs": "More finance firms",
-    "weather": "Nicer weather",
-    "family": "Closer to family",
-    "teams": "More pro teams",
-}
-PICKS = ["1st pick", "2nd pick", "3rd pick", "4th pick", "5th pick"]
-SLOTS = [f"pick_{n}" for n in range(1, 6)]
 # factor: (label in Head-to-Head, column holding the raw value, how to write it)
 COMPARE = {
     "rent": ("Rent", "rent_2026_09", "${:,.0f} per month"),
@@ -54,57 +45,14 @@ def load_map_files():
     return shapes, pins
 
 
-def seed_sliders():
-    """Set the sliders to match the draft."""
-    points = draft_points([st.session_state[slot] for slot in SLOTS])
-    for key, value in points.items():
-        st.session_state[f"weight_{key}"] = 2 * value
-
-
-def make_pick(index):
-    """A factor can be drafted once: if it already had a pick, the two picks trade places."""
-    new = st.session_state[SLOTS[index]]
-    for other, slot in enumerate(SLOTS):
-        if other != index and new != NO_PICK and st.session_state[slot] == new:
-            st.session_state[slot] = st.session_state["drafted"][index]
-    seed_sliders()
-
-
 table = load()
 counties = complete_counties(table)
 names = dict(zip(table["GEOID"], table["NAME"] + ", " + table["USPS"]))
 
 st.title("Home Field Advantage")
-st.write("Where could you live? Draft what matters to you and see which counties come out on top.")
+st.write("Where could you live? Settle your Priority Bracket and see which counties come out on top.")
 
 with st.sidebar:
-    st.header("Draft Day")
-    st.caption("Draft what matters most first. A factor you leave undrafted does not count.")
-    for index, (slot, label) in enumerate(zip(SLOTS, PICKS)):
-        unit = "point" if PICK_POINTS[index] == 1 else "points"
-        st.selectbox(f"{label} ({PICK_POINTS[index]} {unit})", [NO_PICK, *WEIGHT_LABELS],
-                     format_func=lambda k: DRAFT_LABELS.get(k, "No pick"), key=slot,
-                     on_change=make_pick, args=(index,))
-    picks = [st.session_state[slot] for slot in SLOTS]
-    st.session_state["drafted"] = picks
-
-    fine_tune = st.toggle("Fine-tune with sliders", key="fine_tune", on_change=seed_sliders)
-    if fine_tune:
-        st.caption("The sliders start from your draft and replace it. Changing a pick resets them.")
-        weights = {key: st.slider(label, 0, 10, key=f"weight_{key}")
-                   for key, label in WEIGHT_LABELS.items()}
-    else:
-        weights = draft_points(picks)
-    total = sum(weights.values())
-
-    st.subheader("Weights from your sliders" if fine_tune else "Weights from your draft")
-    shares = whole_percents(weights)
-    lines = ["| Factor | Pick | Weight |", "|---|---|---|"]
-    for key in sorted(weights, key=weights.get, reverse=True):
-        pick = PICKS[picks.index(key)].split()[0] if key in picks else "Undrafted"
-        lines.append(f"| {COMPARE[key][0]} | {pick} | {shares[key]}% |")
-    st.markdown("\n".join(lines))
-
     st.header("Your details")
     codes = sorted(names, key=names.get)
     family = st.selectbox("County where your family lives (type to search)", codes,
@@ -113,9 +61,35 @@ with st.sidebar:
     st.caption("A month counts if its average temperature, day and night together "
                "(1991-2020), is in this range.")
 
-if total == 0:
-    st.warning("Move at least one slider above 0 to rank the counties." if fine_tune
-               else "Draft at least one factor to rank the counties.")
+st.header("Priority Bracket")
+st.caption("Each factor meets every other factor once. A win is worth 1 point and a tie 0.5 each. "
+           "Better means lower rent, more finance firms, more comfortable months, a shorter distance "
+           "to family and more pro teams.")
+games, board = st.columns([3, 2], gap="large")
+answers = {}
+with games:
+    for game, (a, b) in enumerate(MATCHUPS, start=1):
+        answers[a, b] = st.radio(
+            f"Matchup {game}: Which matters more to you?", [a, b, TIE], horizontal=True,
+            format_func=lambda k: BRACKET_LABELS.get(k, "Tie"), key=match_key(a, b))
+
+records = bracket_records(answers)
+weights = bracket_points(records)  # points out of 10, so each point is 10% of the fit score
+answered = sum(answer is not None for answer in answers.values())
+with board:
+    st.subheader("Bracket Standings")
+    st.progress(answered / len(MATCHUPS), text=f"{answered} of {len(MATCHUPS)} matchups answered")
+    lines = ["| Factor | W–L–T | Weight |", "|---|---|---|"]
+    for key in sorted(weights, key=weights.get, reverse=True):
+        lines.append(f"| {BRACKET_LABELS[key]} | {'–'.join(map(str, records[key]))} "
+                     f"| {weights[key] / len(MATCHUPS):.0%} |")
+    st.markdown("\n".join(lines))
+    st.caption("Weight = points ÷ 10. The weights add to 100% once all 10 matchups are answered.")
+
+if answered < len(MATCHUPS):
+    left_to_go = len(MATCHUPS) - answered
+    st.info(f"Answer {left_to_go} more {'matchup' if left_to_go == 1 else 'matchups'} to see the "
+            "county rankings, the Scouting Map and the Head-to-Head Matchup.")
     st.stop()
 
 home = table.loc[table["GEOID"] == family].iloc[0]
