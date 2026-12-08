@@ -9,7 +9,7 @@ import streamlit as st
 from scoring import (MATCHUPS, bracket_points, bracket_records, complete_counties, rank_counties,
                      weight_percent)
 from scouting_map import county_map
-from theme import GOLD, INK, MEDALS, TURF, WHITE, matchup_card, podium, scoreboard
+from theme import GOLD, INK, MEDALS, TURF, WHITE, confetti, matchup_card, podium, scoreboard
 
 DATA = Path(__file__).parent.parent / "data_clean"
 TABLE = DATA / "app_county_factors.csv"
@@ -161,7 +161,7 @@ if not finished:
 records = bracket_records({MATCHUPS[number]: answer for number, answer in answers.items()})
 weights = bracket_points(records)  # one point per win
 if st.session_state.pop("celebrate", False):
-    st.balloons()
+    st.html(confetti())
 
 home = table.loc[table["GEOID"] == family].iloc[0]
 ranked = rank_counties(counties, weights, home["center_lat"], home["center_lon"], low, high)

@@ -1,4 +1,5 @@
 """Colors and hand-built pieces of the Home Field Advantage look: matchup card, podium, scoreboard."""
+import random
 from html import escape
 
 GOLD, SILVER, BRONZE = "#FFC72C", "#C9D1D9", "#D08C4A"
@@ -96,7 +97,15 @@ h2, h3 {{ background: linear-gradient({GOLD}, {GOLD}) left bottom 5px / 100% 5px
 
 [class*="st-key-slide_"] {{ animation: slide-in 0.45s ease-out; }}
 
+/* confetti falls once over the whole window and never blocks a click */
+.confetti {{ position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 999999; }}
+.confetti i {{ position: absolute; top: -20px; opacity: 0; animation: fall linear forwards; }}
+@keyframes fall {{ 0% {{ opacity: 1; transform: translate(0, 0) rotate(0deg) rotateX(0deg); }}
+                   85% {{ opacity: 1; }}
+                   100% {{ opacity: 0; transform: translate(var(--drift), 105vh) rotate(var(--spin)) rotateX(900deg); }} }}
+
 @media (prefers-reduced-motion: reduce) {{
+  .confetti {{ display: none; }}
   .matchup, .question, .champion, [class*="st-key-slide_"] {{ animation: none; }}
 }}
 
@@ -123,6 +132,18 @@ def podium(places):
         f'<div class="fit">Fit {fit:.1f}</div></div></div>'
         for place, (label, (name, fit)) in enumerate(zip(["1ST", "2ND", "3RD"], places), start=1))
     return f'<div class="podium">{steps}</div>'
+
+
+def confetti(pieces=180):
+    """Paper confetti in the theme colors, each piece with its own start, speed and spin."""
+    pick = random.Random()
+    bits = "".join(
+        f'<i style="left:{pick.uniform(0, 100):.1f}%;width:{pick.randint(7, 12)}px;'
+        f'height:{pick.randint(10, 18)}px;background:{pick.choice([GOLD, GOLD, WHITE, SILVER, BRONZE, TURF])};'
+        f'animation-duration:{pick.uniform(2.6, 4.2):.2f}s;animation-delay:{pick.uniform(0, 1.2):.2f}s;'
+        f'--drift:{pick.randint(-120, 120)}px;--spin:{pick.randint(-720, 720)}deg"></i>'
+        for _ in range(pieces))
+    return f'<div class="confetti" aria-hidden="true">{bits}</div>'
 
 
 def matchup_card(number, left, right, question):
