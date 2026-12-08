@@ -1,6 +1,4 @@
 """Factor values, 0-100 factor scores and the fit score used by app.py."""
-from itertools import combinations
-
 import numpy as np
 import pandas as pd
 
@@ -16,33 +14,31 @@ FACTORS = {
     "teams": ("teams_within_100mi", True),
     "fun": ("things_to_do_per_10k", True),  # shown as "Things to Do"
 }
-# Priority Playoffs: every factor meets every other factor once, 15 matchups in all.
-# Matchups 11 to 15 are the ones with Things to Do.
-_OTHERS = [factor for factor in FACTORS if factor != "fun"]
-MATCHUPS = list(combinations(_OTHERS, 2)) + [(factor, "fun") for factor in _OTHERS]
-TIE = "tie"
+# Priority Playoffs: 10 of the 15 possible pairs, asked in this order. Rent and job outlook play
+# 4 matchups each (they matter most to the project's question); the other four factors play 3.
+MATCHUPS = [
+    ("rent", "jobs"), ("rent", "family"), ("rent", "teams"), ("jobs", "weather"), ("jobs", "teams"),
+    ("weather", "family"), ("family", "teams"), ("rent", "fun"), ("jobs", "fun"), ("weather", "fun"),
+]
 
 
 def bracket_records(answers):
-    """answers: {(a, b): a, b, TIE or None if unanswered}. Returns [wins, losses, ties] per factor."""
-    records = {factor: [0, 0, 0] for factor in FACTORS}
+    """answers: {(a, b): the factor chosen, or None if unanswered}. Returns [wins, losses] per factor."""
+    records = {factor: [0, 0] for factor in FACTORS}
     for (a, b), answer in answers.items():
-        if answer == TIE:
-            records[a][2] += 1
-            records[b][2] += 1
-        elif answer is not None:
+        if answer is not None:
             records[answer][0] += 1
             records[b if answer == a else a][1] += 1
     return records
 
 
 def bracket_points(records):
-    """A win is 1 point and a tie 0.5. A factor's weight is its points out of the 15 matchups."""
-    return {factor: wins + 0.5 * ties for factor, (wins, losses, ties) in records.items()}
+    """A win is 1 point. A factor's weight is its points out of all the matchups."""
+    return {factor: wins for factor, (wins, losses) in records.items()}
 
 
 def weight_percent(points):
-    """Points out of the 15 matchups as a percent, such as 33.3% or 20%."""
+    """Points out of all the matchups as a percent, such as 40% or 0%."""
     return f"{points / len(MATCHUPS) * 100:.1f}".removesuffix(".0") + "%"
 
 

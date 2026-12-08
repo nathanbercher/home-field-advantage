@@ -6,7 +6,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from scoring import (MATCHUPS, TIE, bracket_points, bracket_records, complete_counties, rank_counties,
+from scoring import (MATCHUPS, bracket_points, bracket_records, complete_counties, rank_counties,
                      weight_percent)
 from scouting_map import county_map
 from theme import GOLD, INK, MEDALS, TURF, WHITE, matchup_card, podium, scoreboard
@@ -19,21 +19,16 @@ TABLE = DATA / "app_county_factors.csv"
 QUESTIONS = {
     ("rent", "jobs"): "Would you rather keep rent around $1,250, or pay $1,850 to live where there are "
                       "more finance companies to work for?",
-    ("rent", "weather"): "Would you rather save $600 a month on rent, or spend it for one more month of "
-                         "nice weather each year?",
     ("rent", "family"): "Would you rather pay $1,250 in rent and need a flight to see family, or pay "
                         "$1,850 and be a day's drive away?",
     ("rent", "teams"): "Would you rather pay $1,250 with no pro teams around, or $1,850 and have four "
                        "teams to cheer for?",
     ("jobs", "weather"): "Would you rather have more finance companies to choose from, or one more month "
                          "of nice weather each year?",
-    ("jobs", "family"): "Would you rather have more finance companies around but need a flight to see "
-                        "family, or have fewer and be a day's drive away?",
     ("jobs", "teams"): "Would you rather live near lots of finance companies with no games to go to, or "
                        "near fewer with four pro teams to follow?",
     ("weather", "family"): "Would you rather get an extra month of nice weather a flight away from "
                            "family, or be just a day's drive from them?",
-    ("weather", "teams"): "Would you rather have an extra month of nice weather, or four pro teams nearby?",
     ("family", "teams"): "Would you rather be a day's drive from family with no pro teams around, or a "
                          "flight away with four teams nearby?",
     ("rent", "fun"): "Would you rather save $600 a month in a quieter county, or spend it to live in a "
@@ -42,10 +37,6 @@ QUESTIONS = {
                      "activities to do?",
     ("weather", "fun"): "Would you rather get an extra month of nice weather, or live in a county with "
                         "more activities to do?",
-    ("family", "fun"): "Would you rather be a day's drive from family in a quieter county, or a flight "
-                       "away in a county full of activities?",
-    ("teams", "fun"): "Would you rather have four pro teams nearby but not much else going on, or no "
-                      "teams but plenty of other activities to do?",
 }
 # what each answer button says
 BUTTONS = {
@@ -55,7 +46,6 @@ BUTTONS = {
     "family": "Closer to family",
     "teams": "More teams",
     "fun": "More activities",
-    TIE: "Tie",
 }
 # factor: (icon, name in the Priority Playoffs, what counts as better)
 CONTENDERS = {
@@ -136,7 +126,7 @@ if not finished:
     a, b = MATCHUPS[step]
     st.html(matchup_card(step + 1, CONTENDERS[a], CONTENDERS[b], QUESTIONS[a, b]))
     with st.container(key="picks"):
-        for column, answer, side in zip(st.columns(3), [a, TIE, b], ["left", "tie", "right"]):
+        for column, answer, side in zip(st.columns(2), [a, b], ["left", "right"]):
             label = BUTTONS[answer]
             chosen = answers.get(step) == answer  # marked when the visitor comes back to a matchup
             column.button(f"✓ {label}" if chosen else label, key=f"pick_{side}", on_click=choose,
@@ -148,22 +138,21 @@ back.button("← Back", on_click=go_back, disabled=step == 0, use_container_widt
 restart.button("Start Over", on_click=start_over, disabled=not answers, use_container_width=True)
 
 if not finished:
-    st.caption("A win is worth 1 point and a tie gives each side 0.5. The county rankings appear "
-               f"after matchup {len(MATCHUPS)}.")
+    st.caption(f"A win is worth 1 point. The county rankings appear after matchup {len(MATCHUPS)}.")
     st.stop()
 
 records = bracket_records({MATCHUPS[number]: answer for number, answer in answers.items()})
-weights = bracket_points(records)  # points out of 15
+weights = bracket_points(records)  # one point per win
 if st.session_state.pop("celebrate", False):
     st.balloons()
 st.html('<div class="champion">🏆 Playoffs complete!</div>')
 st.subheader("Playoff Standings")
-lines = ["| Factor | W–L–T | Weight |", "|---|---|---|"]
+lines = ["| Factor | W–L | Weight |", "|---|---|---|"]
 for key in sorted(weights, key=weights.get, reverse=True):
     lines.append(f"| {CONTENDERS[key][1]} | {'–'.join(map(str, records[key]))} "
                  f"| {weight_percent(weights[key])} |")
 st.markdown("\n".join(lines))
-st.caption("Weight = points ÷ 15. Percents are rounded, so they may not add to exactly 100.")
+st.caption(f"Weight = points ÷ {len(MATCHUPS)}.")
 
 home = table.loc[table["GEOID"] == family].iloc[0]
 ranked = rank_counties(counties, weights, home["center_lat"], home["center_lon"], low, high)

@@ -4,17 +4,14 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from scoring import (FACTORS, MATCHUPS, MONTHS, TIE, bracket_points, bracket_records,
+from scoring import (FACTORS, MATCHUPS, MONTHS, bracket_points, bracket_records,
                      complete_counties, rank_counties, weight_percent)
 
 DATA = Path(__file__).parent.parent / "data_clean"
-# the worked example: one set of answers to the 15 matchups, in the order they are asked
+# the worked example: one set of answers to the 10 matchups, in the order they are asked
 EXAMPLE_ANSWERS = dict(zip(MATCHUPS, [
-    "rent", "rent", "rent", "rent",     # rent against jobs, weather, family, teams
-    "jobs", "jobs", "jobs",             # jobs against weather, family, teams
-    TIE, "weather",                     # weather against family, teams
-    "family",                           # family against teams
-    "rent", "jobs", "fun", TIE, "fun",  # Things to Do against rent, jobs, weather, family, teams
+    "rent", "rent", "rent", "jobs", "jobs",
+    "family", "family", "rent", "jobs", "fun",
 ]))
 EXAMPLE_RECORDS = bracket_records(EXAMPLE_ANSWERS)
 EXAMPLE_WEIGHTS = bracket_points(EXAMPLE_RECORDS)
@@ -52,35 +49,31 @@ st.markdown("Source links: " + " · ".join(
     f"[{r.factor}]({r.source_url}) (retrieved {r.retrieved})" for r in sources.itertuples()))
 
 st.header("From the Priority Playoffs to weights")
-st.write(f"The playoffs pair each of the six factors with each of the others, which makes "
-         f"{len(MATCHUPS)} matchups, shown one at a time. Each one is a trade-off between two factors, such as lower "
-         "rent against more pro teams, and you take one side or Tie. The amounts in a question only make "
-         "the choice concrete: the app counts which side you took, not the dollars, months or "
-         "teams. A win is worth 1 point. A tie gives each of the two factors 0.5. "
-         f"There is always 1 point at stake in a matchup, so all the points add up to {len(MATCHUPS)}.")
-st.latex(r"\text{weight} = \frac{\text{that factor's points}}{15}")
+st.write(f"The playoffs are {len(MATCHUPS)} matchups, shown one at a time. Six factors could be paired "
+         "15 ways, so only some pairs face each other. Each matchup is a trade-off between two factors, "
+         "such as lower rent against more pro teams, and you take one side. The amounts in a question "
+         "only make the choice concrete: the app counts which side you took, not the dollars or teams. "
+         f"A win is worth 1 point, so all the points add up to {len(MATCHUPS)}.")
+st.latex(r"\text{weight} = \frac{\text{that factor's points}}{10}")
+played = {key: sum(key in pair for pair in MATCHUPS) for key in FACTORS}
 st.markdown("**A factor that loses every matchup has 0 points and gets 0% weight,** so it does not "
-            f"affect the ranking at all. A factor that wins all five of its matchups gets "
-            f"{weight_percent(5)}, the most any one factor can get. Answering Tie every time gives "
-            f"each factor {weight_percent(2.5)}.")
+            f"affect the ranking at all. Rent and job outlook each play {played['rent']} matchups, so each "
+            f"can reach {weight_percent(played['rent'])}. The other four factors play {played['teams']}, so "
+            f"the most any of them can get is {weight_percent(played['teams'])}.")
 st.write(f"Back lets you change an earlier answer and Start Over clears them all. After matchup "
          f"{len(MATCHUPS)} you see your playoff standings, followed by the county rankings, the map and "
          "the Head-to-Head Matchup. For example, these answers:")
 
 
-def answer_name(answer):
-    return "Tie" if answer == TIE else labels[answer]
-
-
 st.table(pd.DataFrame(
-    [[number, f"{labels[a]} vs {labels[b]}", answer_name(answer)]
+    [[number, f"{labels[a]} vs {labels[b]}", labels[answer]]
      for number, ((a, b), answer) in enumerate(EXAMPLE_ANSWERS.items(), start=1)],
     columns=["#", "Matchup", "Side taken"]).set_index("#"))
-st.write("give these playoff standings (percents are rounded):")
+st.write("give these playoff standings:")
 st.table(pd.DataFrame(
     [[labels[k], "–".join(map(str, EXAMPLE_RECORDS[k])), f"{EXAMPLE_WEIGHTS[k]:g}",
       weight_percent(EXAMPLE_WEIGHTS[k])] for k in FACTORS],
-    columns=["Factor", "W–L–T", "Points", "Weight"]).set_index("Factor"))
+    columns=["Factor", "W–L", "Points", "Weight"]).set_index("Factor"))
 
 st.header("From weights to a fit score")
 st.subheader("Step 1: score each factor from 0 to 100")
