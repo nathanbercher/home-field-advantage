@@ -59,8 +59,10 @@ h2, h3 {{ border-bottom: 3px solid {GOLD}; }}
 @keyframes pop-in {{ 0% {{ opacity: 0; transform: scale(0.6); }} 70% {{ transform: scale(1.05); }}
                      100% {{ opacity: 1; transform: scale(1); }} }}
 
+[class*="st-key-slide_"] {{ animation: slide-in 0.45s ease-out; }}
+
 @media (prefers-reduced-motion: reduce) {{
-  .matchup, .question, .champion {{ animation: none; }}
+  .matchup, .question, .champion, [class*="st-key-slide_"] {{ animation: none; }}
 }}
 
 @media (max-width: 640px) {{

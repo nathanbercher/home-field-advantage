@@ -87,6 +87,7 @@ def choose(step, answer):
     st.session_state["bracket_step"] = step + 1
     if step + 1 == len(MATCHUPS):
         st.session_state["celebrate"] = True
+        st.session_state["slide"] = 0
 
 
 def go_back():
@@ -96,6 +97,10 @@ def go_back():
 def start_over():
     st.session_state["bracket_answers"] = {}
     st.session_state["bracket_step"] = 0
+
+
+def turn_slide(by):
+    st.session_state["slide"] += by
 
 
 table = load()
@@ -113,14 +118,27 @@ with st.sidebar:
     low, high = st.slider("Comfortable temperature range (°F)", 0, 100, key="temps")
     st.caption("A month counts if its average temperature, day and night together "
                "(1991-2020), is in this range.")
+    st.header("View")
+    st.toggle("Slideshow view", key="slideshow",
+              help="On: results one slide at a time. Off: one long page.")
 
-st.header("Priority Playoffs")
+finished = st.session_state["bracket_step"] == len(MATCHUPS)
+slideshow = finished and st.session_state["slideshow"]
 step = st.session_state["bracket_step"]
 answers = st.session_state["bracket_answers"]
-finished = step == len(MATCHUPS)
-st.progress(step / len(MATCHUPS),
-            text=f"All {len(MATCHUPS)} matchups played" if finished
-            else f"Matchup {step + 1} of {len(MATCHUPS)}")
+
+
+def playoff_controls():
+    back, restart, _ = st.columns([1, 1, 4])
+    back.button("← Back", on_click=go_back, disabled=step == 0, use_container_width=True)
+    restart.button("Start Over", on_click=start_over, disabled=not answers, use_container_width=True)
+
+
+if not slideshow:
+    st.header("Priority Playoffs")
+    st.progress(step / len(MATCHUPS),
+                text=f"All {len(MATCHUPS)} matchups played" if finished
+                else f"Matchup {step + 1} of {len(MATCHUPS)}")
 
 if not finished:
     a, b = MATCHUPS[step]
@@ -133,9 +151,8 @@ if not finished:
                           args=(step, answer), type="primary" if chosen else "secondary",
                           use_container_width=True)
 
-back, restart, _ = st.columns([1, 1, 4])
-back.button("← Back", on_click=go_back, disabled=step == 0, use_container_width=True)
-restart.button("Start Over", on_click=start_over, disabled=not answers, use_container_width=True)
+if not slideshow:
+    playoff_controls()
 
 if not finished:
     st.caption(f"A win is worth 1 point. The county rankings appear after matchup {len(MATCHUPS)}.")
@@ -145,14 +162,6 @@ records = bracket_records({MATCHUPS[number]: answer for number, answer in answer
 weights = bracket_points(records)  # one point per win
 if st.session_state.pop("celebrate", False):
     st.balloons()
-st.html('<div class="champion">🏆 Playoffs complete!</div>')
-st.subheader("Playoff Standings")
-lines = ["| Factor | W–L | Weight |", "|---|---|---|"]
-for key in sorted(weights, key=weights.get, reverse=True):
-    lines.append(f"| {CONTENDERS[key][1]} | {'–'.join(map(str, records[key]))} "
-                 f"| {weight_percent(weights[key])} |")
-st.markdown("\n".join(lines))
-st.caption(f"Weight = points ÷ {len(MATCHUPS)}.")
 
 home = table.loc[table["GEOID"] == family].iloc[0]
 ranked = rank_counties(counties, weights, home["center_lat"], home["center_lon"], low, high)
@@ -170,116 +179,171 @@ def medal_rows(row):
     return [f"background-color: {MEDALS[int(row['rank']) - 1]}; color: {INK}"] * len(row)
 
 
-st.header("League Standings")
-st.html(podium([(names[code], fit) for code, fit in zip(top["GEOID"][:3], top["fit_score"][:3])]))
+def show_playoff_results():
+    """The finished bracket and the weight each factor earned."""
+    st.html('<div class="champion">🏆 Playoffs complete!</div>')
+    st.subheader("Playoff Standings")
+    lines = ["| Factor | W–L | Weight |", "|---|---|---|"]
+    for key in sorted(weights, key=weights.get, reverse=True):
+        lines.append(f"| {CONTENDERS[key][1]} | {'–'.join(map(str, records[key]))} "
+                     f"| {weight_percent(weights[key])} |")
+    st.markdown("\n".join(lines))
+    st.caption(f"Weight = points ÷ {len(MATCHUPS)}.")
 
-ten = top.head(10)
-leaders = pd.DataFrame({"County": [f"{rank}. {names[code]}" for rank, code in zip(ten["rank"], ten["GEOID"])],
-                        "Fit score": ten["fit_score"].to_numpy()})
-base = alt.Chart(leaders).encode(
-    y=alt.Y("County:N", sort=None, title="County", axis=alt.Axis(labelLimit=280)),
-    x=alt.X("Fit score:Q", scale=alt.Scale(domain=[0, 100]), title="Fit score (0-100)"),
-)
-bars = base.mark_bar().encode(
-    color=alt.Color("County:N", legend=None,
-                    scale=alt.Scale(domain=list(leaders["County"]),
-                                    range=(MEDALS + [TURF] * 7)[:len(leaders)])),
-    tooltip=["County", alt.Tooltip("Fit score:Q", format=".1f")],
-)
-values = base.mark_text(align="left", dx=4, color=WHITE).encode(text=alt.Text("Fit score:Q", format=".1f"))
-st.altair_chart((bars + values).properties(title="Top 10 counties by fit score", height=360),
-                use_container_width=True)
 
-st.subheader("Top 25 counties")
-number = st.column_config.NumberColumn
-standings = top[["rank", "NAME", "USPS", "fit_score", "rent_2026_09", "finance_est_per_10k",
-                 "comfortable_months", "family_miles", "teams_within_100mi", "things_to_do_per_10k"]]
-st.dataframe(
-    standings.style.apply(medal_rows, axis=1),
-    hide_index=True,
-    height=35 * (len(top) + 1) + 3,
-    column_config={
-        "rank": number("Rank", width=50),
-        "NAME": "County",
-        "USPS": st.column_config.TextColumn("State", width=50),
-        "fit_score": number("Fit (0-100)", format="%.1f"),
-        "rent_2026_09": number("Rent ($/month)", format="$%.0f"),
-        "finance_est_per_10k": number("Finance firms per 10k people", format="%.1f"),
-        "comfortable_months": number("Nice months (of 12)", format="%d"),
-        "family_miles": number("To family (miles)", format="%.0f"),
-        "teams_within_100mi": number("Teams within 100 mi", format="%d"),
-        "things_to_do_per_10k": number("Things to do per 10k people", format="%.1f"),
-    },
-)
+def show_rankings():
+    """Podium and the top 25 table."""
+    st.header("League Standings")
+    st.html(podium([(names[code], fit) for code, fit in zip(top["GEOID"][:3], top["fit_score"][:3])]))
 
-with st.expander("Factor scores for these counties (0-100, best county = 100)"):
+    st.subheader("Top 25 counties")
+    number = st.column_config.NumberColumn
+    standings = top[["rank", "NAME", "USPS", "fit_score", "rent_2026_09", "finance_est_per_10k",
+                     "comfortable_months", "family_miles", "teams_within_100mi", "things_to_do_per_10k"]]
     st.dataframe(
-        top[["rank", "NAME", "USPS", "score_rent", "score_jobs", "score_weather",
-             "score_family", "score_teams", "score_fun"]],
+        standings.style.apply(medal_rows, axis=1),
         hide_index=True,
+        height=35 * ((10 if slideshow else len(top)) + 1) + 3,
         column_config={
             "rank": number("Rank", width=50),
             "NAME": "County",
             "USPS": st.column_config.TextColumn("State", width=50),
-            "score_rent": number("Rent", format="%.0f"),
-            "score_jobs": number("Job outlook", format="%.0f"),
-            "score_weather": number("Weather", format="%.0f"),
-            "score_family": number("Family", format="%.0f"),
-            "score_teams": number("Pro teams", format="%.0f"),
-            "score_fun": number("Things to Do", format="%.0f"),
+            "fit_score": number("Fit (0-100)", format="%.1f"),
+            "rent_2026_09": number("Rent ($/month)", format="$%.0f"),
+            "finance_est_per_10k": number("Finance firms per 10k people", format="%.1f"),
+            "comfortable_months": number("Nice months (of 12)", format="%d"),
+            "family_miles": number("To family (miles)", format="%.0f"),
+            "teams_within_100mi": number("Teams within 100 mi", format="%d"),
+            "things_to_do_per_10k": number("Things to do per 10k people", format="%.1f"),
         },
     )
 
-st.header("Scouting Map")
-shapes, pins = load_map_files()
-st.plotly_chart(county_map(shapes, table, ranked, pins), theme=None,
-                config={"scrollZoom": False, "displaylogo": False})
-st.caption("Darker means a better fit with your current weights. Hover a county for its score and "
-           "rank, or a red pin for its teams. Pins sit at the center of the venue's county. Puerto "
-           "Rico is outside this map view and has no ranked county. Teams in Canada are not shown.")
+    with st.expander("Factor scores for these counties (0-100, best county = 100)"):
+        st.dataframe(
+            top[["rank", "NAME", "USPS", "score_rent", "score_jobs", "score_weather",
+                 "score_family", "score_teams", "score_fun"]],
+            hide_index=True,
+            column_config={
+                "rank": number("Rank", width=50),
+                "NAME": "County",
+                "USPS": st.column_config.TextColumn("State", width=50),
+                "score_rent": number("Rent", format="%.0f"),
+                "score_jobs": number("Job outlook", format="%.0f"),
+                "score_weather": number("Weather", format="%.0f"),
+                "score_family": number("Family", format="%.0f"),
+                "score_teams": number("Pro teams", format="%.0f"),
+                "score_fun": number("Things to Do", format="%.0f"),
+            },
+        )
 
-st.header("Head-to-Head Matchup")
-ranked_codes = sorted(counties["GEOID"], key=names.get)
-left, right = st.columns(2)
-first = left.selectbox("First county (type to search)", ranked_codes,
-                       format_func=names.get, key="h2h_first")
-second = right.selectbox("Second county (type to search)", ranked_codes,
-                         format_func=names.get, key="h2h_second")
 
-if first == second:
-    st.info("Pick two different counties to compare them.")
-else:
-    by_code = ranked.set_index("GEOID")
-    pair = [by_code.loc[first], by_code.loc[second]]
-    labels = [names[first], names[second]]
-    rows, bars = [], []
-    for key, (factor, column, show) in COMPARE.items():
-        scores = [p[f"score_{key}"] for p in pair]
-        win = None if scores[0] == scores[1] else int(scores[1] > scores[0])
-        rows.append((factor, [show.format(p[column]) for p in pair], scores, win))
-        bars += [{"Factor": factor, "County": name, "Score": score}
-                 for name, score in zip(labels, scores)]
-    fits = [p["fit_score"] for p in pair]
-    win = None if abs(fits[0] - fits[1]) < 1e-9 else int(fits[1] > fits[0])
+def show_head_to_head():
+    """Two counties side by side on a scoreboard."""
+    st.header("Head-to-Head Matchup")
+    ranked_codes = sorted(counties["GEOID"], key=names.get)
+    left, right = st.columns(2)
+    first = left.selectbox("First county (type to search)", ranked_codes,
+                           format_func=names.get, key="h2h_first")
+    second = right.selectbox("Second county (type to search)", ranked_codes,
+                             format_func=names.get, key="h2h_second")
 
-    st.html(scoreboard(labels, fits, win, rows))
-    st.caption("A gold box with a star marks the winner of each row. Scores run from 0 to 100, "
-               "and the overall fit score uses your current weights.")
-    # altair keeps the axis fixed at 0-100 and does not zoom when the page is scrolled
-    chart = alt.Chart(pd.DataFrame(bars)).mark_bar().encode(
-        x=alt.X("Factor:N", sort=None, title=None, axis=alt.Axis(labelAngle=0)),
-        xOffset=alt.XOffset("County:N", sort=labels),
-        y=alt.Y("Score:Q", scale=alt.Scale(domain=[0, 100]), title="Score (0-100)"),
-        color=alt.Color("County:N", scale=alt.Scale(domain=labels, range=[GOLD, WHITE]),
-                        legend=alt.Legend(orient="top", title=None)),
-        tooltip=["County", "Factor", alt.Tooltip("Score:Q", format=".0f")],
+    if first == second:
+        st.info("Pick two different counties to compare them.")
+    else:
+        by_code = ranked.set_index("GEOID")
+        pair = [by_code.loc[first], by_code.loc[second]]
+        labels = [names[first], names[second]]
+        rows, bars = [], []
+        for key, (factor, column, show) in COMPARE.items():
+            scores = [p[f"score_{key}"] for p in pair]
+            win = None if scores[0] == scores[1] else int(scores[1] > scores[0])
+            rows.append((factor, [show.format(p[column]) for p in pair], scores, win))
+            bars += [{"Factor": factor, "County": name, "Score": score}
+                     for name, score in zip(labels, scores)]
+        fits = [p["fit_score"] for p in pair]
+        win = None if abs(fits[0] - fits[1]) < 1e-9 else int(fits[1] > fits[0])
+
+        st.html(scoreboard(labels, fits, win, rows))
+        st.caption("A gold box with a star marks the winner of each row. Scores run from 0 to 100, "
+                   "and the overall fit score uses your current weights.")
+        # altair keeps the axis fixed at 0-100 and does not zoom when the page is scrolled
+        chart = alt.Chart(pd.DataFrame(bars)).mark_bar().encode(
+            x=alt.X("Factor:N", sort=None, title=None, axis=alt.Axis(labelAngle=0)),
+            xOffset=alt.XOffset("County:N", sort=labels),
+            y=alt.Y("Score:Q", scale=alt.Scale(domain=[0, 100]), title="Score (0-100)"),
+            color=alt.Color("County:N", scale=alt.Scale(domain=labels, range=[GOLD, WHITE]),
+                            legend=alt.Legend(orient="top", title=None)),
+            tooltip=["County", "Factor", alt.Tooltip("Score:Q", format=".0f")],
+        )
+        st.altair_chart(chart, use_container_width=True)
+
+
+def show_top_ten():
+    """Bar chart of the ten best fit scores."""
+    ten = top.head(10)
+    leaders = pd.DataFrame({"County": [f"{rank}. {names[code]}" for rank, code in zip(ten["rank"], ten["GEOID"])],
+                            "Fit score": ten["fit_score"].to_numpy()})
+    base = alt.Chart(leaders).encode(
+        y=alt.Y("County:N", sort=None, title="County", axis=alt.Axis(labelLimit=280)),
+        x=alt.X("Fit score:Q", scale=alt.Scale(domain=[0, 100]), title="Fit score (0-100)"),
     )
-    st.altair_chart(chart, use_container_width=True)
+    bars = base.mark_bar().encode(
+        color=alt.Color("County:N", legend=None,
+                        scale=alt.Scale(domain=list(leaders["County"]),
+                                        range=(MEDALS + [TURF] * 7)[:len(leaders)])),
+        tooltip=["County", alt.Tooltip("Fit score:Q", format=".1f")],
+    )
+    values = base.mark_text(align="left", dx=4, color=WHITE).encode(text=alt.Text("Fit score:Q", format=".1f"))
+    st.altair_chart((bars + values).properties(title="Top 10 counties by fit score", height=360),
+                    use_container_width=True)
 
-st.caption(f"{len(counties):,} counties are ranked. {len(table) - len(counties):,} of "
-           f"{len(table):,} are left out because a value is blank, mostly rent.")
-st.caption("Sources: rent, Zillow Observed Rent Index, September 2026 (Zillow). Finance firms, "
-           "Census County Business Patterns 2023, per 2024 residents. Things to Do, arts, "
-           "entertainment and recreation businesses from the same Census data. Temperatures, NOAA "
-           "nClimDiv 1991-2020. Teams, Wikipedia league pages, US venues only. Distances are "
-           "straight lines between county centers. County outlines, Census Bureau 2025.")
+
+def show_map():
+    """County map shaded by fit score."""
+    st.header("Scouting Map")
+    shapes, pins = load_map_files()
+    st.plotly_chart(county_map(shapes, table, ranked, pins), theme=None,
+                    config={"scrollZoom": False, "displaylogo": False})
+    st.caption("Darker means a better fit with your current weights. Hover a county for its score and "
+               "rank, or a red pin for its teams. Pins sit at the center of the venue's county. Puerto "
+               "Rico is outside this map view and has no ranked county. Teams in Canada are not shown.")
+
+
+def show_sources():
+    """How many counties are ranked and where the data comes from."""
+    st.caption(f"{len(counties):,} counties are ranked. {len(table) - len(counties):,} of "
+               f"{len(table):,} are left out because a value is blank, mostly rent.")
+    st.caption("Sources: rent, Zillow Observed Rent Index, September 2026 (Zillow). Finance firms, "
+               "Census County Business Patterns 2023, per 2024 residents. Things to Do, arts, "
+               "entertainment and recreation businesses from the same Census data. Temperatures, NOAA "
+               "nClimDiv 1991-2020. Teams, Wikipedia league pages, US venues only. Distances are "
+               "straight lines between county centers. County outlines, Census Bureau 2025.")
+
+
+if not slideshow:
+    # rankings first, then the comparison, then the charts
+    show_playoff_results()
+    show_rankings()
+    show_head_to_head()
+    show_top_ten()
+    show_map()
+    show_sources()
+else:
+    slides = [("Playoff results", show_playoff_results), ("League Standings", show_rankings),
+              ("Head-to-Head Matchup", show_head_to_head), ("Top 10 chart", show_top_ten),
+              ("Scouting Map", show_map)]
+    page = st.session_state["slide"]
+    previous, counter, following = st.columns([1, 4, 1], vertical_alignment="bottom")
+    previous.button("◀ Previous", on_click=turn_slide, args=(-1,), disabled=page == 0,
+                    use_container_width=True)
+    counter.progress((page + 1) / len(slides),
+                     text=f"Slide {page + 1} of {len(slides)}: {slides[page][0]}")
+    following.button("Next ▶", on_click=turn_slide, args=(1,), disabled=page == len(slides) - 1,
+                     use_container_width=True)
+    # a new key for each slide makes it slide in again
+    with st.container(key=f"slide_{page}"):
+        slides[page][1]()
+        if page == 0:
+            playoff_controls()
+        if page == len(slides) - 1:
+            show_sources()

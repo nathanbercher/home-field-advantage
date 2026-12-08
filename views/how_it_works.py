@@ -61,8 +61,9 @@ st.markdown("**A factor that loses every matchup has 0 points and gets 0% weight
             f"can reach {weight_percent(played['rent'])}. The other four factors play {played['teams']}, so "
             f"the most any of them can get is {weight_percent(played['teams'])}.")
 st.write(f"Back lets you change an earlier answer and Start Over clears them all. After matchup "
-         f"{len(MATCHUPS)} you see your playoff standings, followed by the county rankings, the map and "
-         "the Head-to-Head Matchup. For example, these answers:")
+         f"{len(MATCHUPS)} you see your playoff standings, the county rankings, the Head-to-Head Matchup, "
+         "the top 10 chart and the map, one slide at a time. Turn off Slideshow view in the sidebar to "
+         "see them on one page. For example, these answers:")
 
 
 st.table(pd.DataFrame(

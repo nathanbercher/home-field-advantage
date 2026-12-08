@@ -7,6 +7,8 @@ from theme import CSS
 DEFAULTS = {
     "bracket_step": 0,  # the matchup on screen, counted from 0; 10 means the playoffs are finished
     "bracket_answers": {},  # matchup number: the factor chosen
+    "slideshow": True,  # results one slide at a time; off shows one long page
+    "slide": 0,
     "family": "05007",  # Benton County, AR
     "temps": (55, 75),
     "h2h_first": "05007",
