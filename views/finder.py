@@ -1,4 +1,4 @@
-"""Main page: rank counties, map them and compare two of them."""
+"""The slideshow: playoffs, rankings, comparison, chart, map and how it works."""
 import json
 from pathlib import Path
 
@@ -10,6 +10,7 @@ from scoring import (MATCHUPS, bracket_points, bracket_records, complete_countie
                      weight_percent)
 from scouting_map import county_map
 from theme import GOLD, INK, MEDALS, TURF, WHITE, confetti, matchup_card, podium, scoreboard
+from views.how_it_works import show_how_it_works
 
 DATA = Path(__file__).parent.parent / "data_clean"
 TABLE = DATA / "app_county_factors.csv"
@@ -118,12 +119,8 @@ with st.sidebar:
     low, high = st.slider("Comfortable temperature range (°F)", 0, 100, key="temps")
     st.caption("A month counts if its average temperature, day and night together "
                "(1991-2020), is in this range.")
-    st.header("View")
-    st.toggle("Slideshow view", key="slideshow",
-              help="On: results one slide at a time. Off: one long page.")
 
 finished = st.session_state["bracket_step"] == len(MATCHUPS)
-slideshow = finished and st.session_state["slideshow"]
 step = st.session_state["bracket_step"]
 answers = st.session_state["bracket_answers"]
 
@@ -134,49 +131,47 @@ def playoff_controls():
     restart.button("Start Over", on_click=start_over, disabled=not answers, use_container_width=True)
 
 
-if not slideshow:
-    st.header("Priority Playoffs")
-    st.progress(step / len(MATCHUPS),
-                text=f"All {len(MATCHUPS)} matchups played" if finished
-                else f"Matchup {step + 1} of {len(MATCHUPS)}")
+if finished:
+    records = bracket_records({MATCHUPS[number]: answer for number, answer in answers.items()})
+    weights = bracket_points(records)  # one point per win
+    if st.session_state.pop("celebrate", False):
+        st.html(confetti())
 
-if not finished:
-    a, b = MATCHUPS[step]
-    st.html(matchup_card(step + 1, CONTENDERS[a], CONTENDERS[b], QUESTIONS[a, b]))
-    with st.container(key="picks"):
-        for column, answer, side in zip(st.columns(2), [a, b], ["left", "right"]):
-            label = BUTTONS[answer]
-            chosen = answers.get(step) == answer  # marked when the visitor comes back to a matchup
-            column.button(f"✓ {label}" if chosen else label, key=f"pick_{side}", on_click=choose,
-                          args=(step, answer), type="primary" if chosen else "secondary",
-                          use_container_width=True)
+    home = table.loc[table["GEOID"] == family].iloc[0]
+    ranked = rank_counties(counties, weights, home["center_lat"], home["center_lon"], low, high)
+    if weights["weather"] and ranked["comfortable_months"].nunique() == 1:
+        st.info("Every county has the same number of comfortable months in this range, "
+                "so weather does not change the ranking.")
 
-if not slideshow:
-    playoff_controls()
+    top = ranked.head(25).copy()
+    top.insert(0, "rank", range(1, len(top) + 1))
 
-if not finished:
-    st.caption(f"A win is worth 1 point. The county rankings appear after matchup {len(MATCHUPS)}.")
-    st.stop()
-
-records = bracket_records({MATCHUPS[number]: answer for number, answer in answers.items()})
-weights = bracket_points(records)  # one point per win
-if st.session_state.pop("celebrate", False):
-    st.html(confetti())
-
-home = table.loc[table["GEOID"] == family].iloc[0]
-ranked = rank_counties(counties, weights, home["center_lat"], home["center_lon"], low, high)
-if weights["weather"] and ranked["comfortable_months"].nunique() == 1:
-    st.info("Every county has the same number of comfortable months in this range, "
-            "so weather does not change the ranking.")
-
-top = ranked.head(25).copy()
-top.insert(0, "rank", range(1, len(top) + 1))
 
 def medal_rows(row):
     """Paint the first three rows gold, silver and bronze."""
     if row["rank"] > 3:
         return [""] * len(row)
     return [f"background-color: {MEDALS[int(row['rank']) - 1]}; color: {INK}"] * len(row)
+
+
+def show_playoffs():
+    """The matchup on screen, or the finished bracket once all are answered."""
+    if finished:
+        show_playoff_results()
+    else:
+        st.header("Priority Playoffs")
+        a, b = MATCHUPS[step]
+        st.html(matchup_card(step + 1, CONTENDERS[a], CONTENDERS[b], QUESTIONS[a, b]))
+        with st.container(key="picks"):
+            for column, answer, side in zip(st.columns(2), [a, b], ["left", "right"]):
+                label = BUTTONS[answer]
+                chosen = answers.get(step) == answer  # marked when the visitor comes back to a matchup
+                column.button(f"✓ {label}" if chosen else label, key=f"pick_{side}", on_click=choose,
+                              args=(step, answer), type="primary" if chosen else "secondary",
+                              use_container_width=True)
+    playoff_controls()
+    if not finished:
+        st.caption(f"A win is worth 1 point. The county rankings appear after matchup {len(MATCHUPS)}.")
 
 
 def show_playoff_results():
@@ -203,7 +198,7 @@ def show_rankings():
     st.dataframe(
         standings.style.apply(medal_rows, axis=1),
         hide_index=True,
-        height=35 * ((10 if slideshow else len(top)) + 1) + 3,
+        height=35 * 11 + 3,  # ten rows; the rest scroll
         column_config={
             "rank": number("Rank", width=50),
             "NAME": "County",
@@ -320,30 +315,20 @@ def show_sources():
                "straight lines between county centers. County outlines, Census Bureau 2025.")
 
 
-if not slideshow:
-    # rankings first, then the comparison, then the charts
-    show_playoff_results()
-    show_rankings()
-    show_head_to_head()
-    show_top_ten()
-    show_map()
-    show_sources()
-else:
-    slides = [("Playoff results", show_playoff_results), ("League Standings", show_rankings),
-              ("Head-to-Head Matchup", show_head_to_head), ("Top 10 chart", show_top_ten),
-              ("Scouting Map", show_map)]
-    page = st.session_state["slide"]
-    previous, counter, following = st.columns([1, 4, 1], vertical_alignment="bottom")
-    previous.button("◀ Previous", on_click=turn_slide, args=(-1,), disabled=page == 0,
-                    use_container_width=True)
-    counter.progress((page + 1) / len(slides),
-                     text=f"Slide {page + 1} of {len(slides)}: {slides[page][0]}")
-    following.button("Next ▶", on_click=turn_slide, args=(1,), disabled=page == len(slides) - 1,
-                     use_container_width=True)
-    # a new key for each slide makes it slide in again
-    with st.container(key=f"slide_{page}"):
-        slides[page][1]()
-        if page == 0:
-            playoff_controls()
-        if page == len(slides) - 1:
-            show_sources()
+slides = [("Playoff results" if finished else f"Priority Playoffs, matchup {step + 1} of {len(MATCHUPS)}",
+           show_playoffs),
+          ("League Standings", show_rankings), ("Head-to-Head Matchup", show_head_to_head),
+          ("Top 10 chart", show_top_ten), ("Scouting Map", show_map), ("How this works", show_how_it_works)]
+page = st.session_state["slide"] if finished else 0  # the other slides need all the answers
+previous, counter, following = st.columns([1, 4, 1], vertical_alignment="bottom")
+previous.button("◀ Previous", on_click=turn_slide, args=(-1,), disabled=page == 0,
+                use_container_width=True)
+counter.progress((page + 1) / len(slides),
+                 text=f"Slide {page + 1} of {len(slides)}: {slides[page][0]}")
+following.button("Next ▶", on_click=turn_slide, args=(1,), disabled=not finished or page == len(slides) - 1,
+                 use_container_width=True)
+# a new key for each slide makes it slide in again
+with st.container(key=f"slide_{page}"):
+    slides[page][1]()
+    if slides[page][1] is show_map:
+        show_sources()

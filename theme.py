@@ -39,6 +39,8 @@ h2, h3 {{ background: linear-gradient({GOLD}, {GOLD}) left bottom 5px / 100% 5px
 
 /* tables and charts sit on their own panels so the stripes do not run through them */
 [data-testid="stMarkdownContainer"] table {{ background: #072A1F; }}
+/* a wide table scrolls inside its own box instead of stretching the page on a phone */
+[data-testid="stMarkdownContainer"]:has(> table) {{ overflow-x: auto; }}
 [data-testid="stMarkdownContainer"] table th {{ font-family: Oswald, sans-serif; text-transform: uppercase;
                                               color: {GOLD}; }}
 [data-testid="stVegaLiteChart"] {{ background: #0B3D2E; outline: 2px solid {GOLD}; outline-offset: 8px;
