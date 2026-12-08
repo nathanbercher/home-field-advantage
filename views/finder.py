@@ -9,7 +9,7 @@ import streamlit as st
 from scoring import (MATCHUPS, bracket_points, bracket_records, complete_counties, rank_counties,
                      weight_percent)
 from scouting_map import county_map
-from theme import GOLD, GOLD_RAMP, INK, MEDALS, PANEL, WHITE, confetti, matchup_card, podium, scoreboard
+from theme import GOLD, INK, MEDALS, TURF, WHITE, confetti, matchup_card, podium, scoreboard
 
 DATA = Path(__file__).parent.parent / "data_clean"
 TABLE = DATA / "app_county_factors.csv"
@@ -278,42 +278,24 @@ def show_head_to_head():
         st.altair_chart(chart, use_container_width=True)
 
 
-def show_report_card():
-    """The top 10 counties against all six factors, each box shaded by its 0-100 score."""
-    rows = []
-    for _, county in top.head(10).iterrows():
-        for key, (factor, column, show) in COMPARE.items():
-            rows.append({"County": f"{county['rank']}. {names[county['GEOID']]}",
-                         "Factor": f"{factor}|{weight_percent(weights[key])} weight",
-                         "Score": county[f"score_{key}"], "Value": show.format(county[column])})
-    base = alt.Chart(pd.DataFrame(rows)).encode(
-        x=alt.X("Factor:N", sort=None, title=None,
-                # on a narrow screen the factor names turn upright so that all six still show
-                axis=alt.Axis(orient="top", labelExpr="split(datum.label, '|')", labelOverlap=False,
-                              labelAngle=alt.expr("width < 500 ? -90 : 0"),
-                              labelAlign=alt.expr("width < 500 ? 'left' : 'center'"),
-                              labelBaseline=alt.expr("width < 500 ? 'middle' : 'bottom'"),
-                              domain=False, ticks=False)),
-        y=alt.Y("County:N", sort=None, title=None,
-                axis=alt.Axis(labelLimit=240, domain=False, ticks=False)),
-        # set here so that hovering the number shows the same details as hovering the box
-        tooltip=["County", alt.Tooltip("Value:N", title="Value"), alt.Tooltip("Score:Q", format=".0f")],
+def show_top_ten():
+    """Bar chart of the ten best fit scores."""
+    ten = top.head(10)
+    leaders = pd.DataFrame({"County": [f"{rank}. {names[code]}" for rank, code in zip(ten["rank"], ten["GEOID"])],
+                            "Fit score": ten["fit_score"].to_numpy()})
+    base = alt.Chart(leaders).encode(
+        y=alt.Y("County:N", sort=None, title="County", axis=alt.Axis(labelLimit=280)),
+        x=alt.X("Fit score:Q", scale=alt.Scale(domain=[0, 100]), title="Fit score (0-100)"),
     )
-    # one gold ramp, dim to bright; the gap between boxes is drawn in the panel color
-    boxes = base.mark_rect(stroke=PANEL, strokeWidth=2, cornerRadius=4).encode(
-        color=alt.Color("Score:Q", scale=alt.Scale(domain=[0, 25, 50, 75, 100], range=GOLD_RAMP),
-                        legend=alt.Legend(title="Score (0-100)", orient="bottom",
-                                          gradientLength=alt.expr("min(220, width - 20)"))),
+    bars = base.mark_bar().encode(
+        color=alt.Color("County:N", legend=None,
+                        scale=alt.Scale(domain=list(leaders["County"]),
+                                        range=(MEDALS + [TURF] * 7)[:len(leaders)])),
+        tooltip=["County", alt.Tooltip("Fit score:Q", format=".1f")],
     )
-    scores = base.mark_text(fontSize=14, fontWeight="bold").encode(
-        text=alt.Text("Score:Q", format=".0f"),
-        color=alt.condition(alt.datum.Score >= 50, alt.value(INK), alt.value(WHITE)),
-    )
-    st.header("Report Card")
-    st.altair_chart((boxes + scores).properties(height=400), use_container_width=True)
-    st.caption("How each of your top 10 counties scores on every factor: brighter gold is better, and "
-               "100 is the best county. A factor with 0% weight did not count toward the ranking. "
-               "Hover a box for the real value.")
+    values = base.mark_text(align="left", dx=4, color=WHITE).encode(text=alt.Text("Fit score:Q", format=".1f"))
+    st.altair_chart((bars + values).properties(title="Top 10 counties by fit score", height=360),
+                    use_container_width=True)
 
 
 def show_map():
@@ -343,12 +325,12 @@ if not slideshow:
     show_playoff_results()
     show_rankings()
     show_head_to_head()
-    show_report_card()
+    show_top_ten()
     show_map()
     show_sources()
 else:
     slides = [("Playoff results", show_playoff_results), ("League Standings", show_rankings),
-              ("Head-to-Head Matchup", show_head_to_head), ("Report Card", show_report_card),
+              ("Head-to-Head Matchup", show_head_to_head), ("Top 10 chart", show_top_ten),
               ("Scouting Map", show_map)]
     page = st.session_state["slide"]
     previous, counter, following = st.columns([1, 4, 1], vertical_alignment="bottom")

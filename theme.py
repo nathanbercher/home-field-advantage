@@ -6,8 +6,6 @@ GOLD, SILVER, BRONZE = "#FFC72C", "#C9D1D9", "#D08C4A"
 MEDALS = [GOLD, SILVER, BRONZE]
 INK = "#08251B"  # dark lettering on a medal color
 WHITE, TURF = "#FFFFFF", "#6FBF8F"
-PANEL = "#0B3D2E"  # the green behind charts
-GOLD_RAMP = ["#2F3A1C", "#665A18", "#9C7D16", "#CFA11E", GOLD]  # low to high scores
 
 CSS = f"""<style>
 /* mowed-grass stripes behind the page */

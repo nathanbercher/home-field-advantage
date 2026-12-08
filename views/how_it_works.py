@@ -62,7 +62,7 @@ st.markdown("**A factor that loses every matchup has 0 points and gets 0% weight
             f"the most any of them can get is {weight_percent(played['teams'])}.")
 st.write(f"Back lets you change an earlier answer and Start Over clears them all. After matchup "
          f"{len(MATCHUPS)} you see your playoff standings, the county rankings, the Head-to-Head Matchup, "
-         "a report card for the top 10 and the map, one slide at a time. Turn off Slideshow view in the sidebar to "
+         "the top 10 chart and the map, one slide at a time. Turn off Slideshow view in the sidebar to "
          "see them on one page. For example, these answers:")
 
 
