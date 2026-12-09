@@ -1,4 +1,4 @@
-"""Slide that explains the factors, the weights, the fit score and the limits."""
+"""Screen that explains the factors, the weights, the fit score and the limits."""
 from pathlib import Path
 
 import pandas as pd
@@ -61,9 +61,11 @@ def show_how_it_works():
                 f"affect the ranking at all. Rent and job outlook each play {played['rent']} matchups, so each "
                 f"can reach {weight_percent(played['rent'])}. The other four factors play {played['teams']}, so "
                 f"the most any of them can get is {weight_percent(played['teams'])}.")
-    st.write(f"Back lets you change an earlier answer and Start Over clears them all. After matchup "
-             f"{len(MATCHUPS)} you see your playoff standings, and Next takes you through the county rankings, "
-             "the Head-to-Head Matchup, the top 10 chart, the map and this slide. For example, these answers:")
+    st.write("Back lets you change an earlier answer. Start Over, in the sidebar and under the questions, "
+             "clears them all and takes you back to the first matchup from any step. After matchup "
+             f"{len(MATCHUPS)} you see your playoff standings, and Next takes you through the county "
+             "rankings, the Head-to-Head Matchup, the top 10 chart, the map and this explanation. "
+             "For example, these answers:")
 
     st.table(pd.DataFrame(
         [[number, f"{labels[a]} vs {labels[b]}", labels[answer]]

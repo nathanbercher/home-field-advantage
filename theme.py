@@ -73,7 +73,7 @@ h2, h3 {{ background: linear-gradient({GOLD}, {GOLD}) left bottom 5px / 100% 5px
 .board .final {{ color: {GOLD}; font-size: 1.15rem; font-weight: 700; text-transform: uppercase; }}
 
 .matchup {{ display: flex; align-items: stretch; gap: 0.8rem; font-family: Oswald, sans-serif;
-            text-align: center; animation: slide-in 0.45s ease-out; }}
+            text-align: center; animation: glide-in 0.45s ease-out; }}
 .contender {{ flex: 1; min-width: 0; background: #03140E; border: 3px solid {GOLD}; border-radius: 12px;
               padding: 1.4rem 0.6rem; }}
 .contender .icon {{ font-size: 2.8rem; line-height: 1.2; }}
@@ -83,8 +83,8 @@ h2, h3 {{ background: linear-gradient({GOLD}, {GOLD}) left bottom 5px / 100% 5px
             border-radius: 50%; background: {GOLD}; color: {INK}; border: 4px solid {WHITE};
             font-size: 1.9rem; font-weight: 700; font-style: italic; }}
 .question {{ text-align: center; font-family: Oswald, sans-serif; font-size: 1.4rem; font-weight: 500;
-             line-height: 1.4; max-width: 46rem; margin: 1rem auto 0; animation: slide-in 0.45s ease-out; }}
-@keyframes slide-in {{ from {{ opacity: 0; transform: translateX(60px); }}
+             line-height: 1.4; max-width: 46rem; margin: 1rem auto 0; animation: glide-in 0.45s ease-out; }}
+@keyframes glide-in {{ from {{ opacity: 0; transform: translateX(60px); }}
                        to {{ opacity: 1; transform: translateX(0); }} }}
 
 .st-key-picks button {{ min-height: 4.5rem; border: 2px solid {GOLD}; }}
@@ -97,7 +97,7 @@ h2, h3 {{ background: linear-gradient({GOLD}, {GOLD}) left bottom 5px / 100% 5px
 @keyframes pop-in {{ 0% {{ opacity: 0; transform: scale(0.6); }} 70% {{ transform: scale(1.05); }}
                      100% {{ opacity: 1; transform: scale(1); }} }}
 
-[class*="st-key-slide_"] {{ animation: slide-in 0.45s ease-out; }}
+[class*="st-key-screen_"] {{ animation: glide-in 0.45s ease-out; }}
 
 /* confetti falls once over the whole window and never blocks a click */
 .confetti {{ position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 999999; }}
@@ -108,7 +108,7 @@ h2, h3 {{ background: linear-gradient({GOLD}, {GOLD}) left bottom 5px / 100% 5px
 
 @media (prefers-reduced-motion: reduce) {{
   .confetti {{ display: none; }}
-  .matchup, .question, .champion, [class*="st-key-slide_"] {{ animation: none; }}
+  .matchup, .question, .champion, [class*="st-key-screen_"] {{ animation: none; }}
 }}
 
 @media (max-width: 640px) {{

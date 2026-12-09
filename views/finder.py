@@ -1,4 +1,4 @@
-"""The slideshow: playoffs, rankings, comparison, chart, map and how it works."""
+"""The app, one screen at a time: playoffs, rankings, comparison, chart, map and how it works."""
 import json
 from pathlib import Path
 
@@ -88,7 +88,7 @@ def choose(step, answer):
     st.session_state["bracket_step"] = step + 1
     if step + 1 == len(MATCHUPS):
         st.session_state["celebrate"] = True
-        st.session_state["slide"] = 0
+        st.session_state["screen"] = 0
 
 
 def go_back():
@@ -96,12 +96,14 @@ def go_back():
 
 
 def start_over():
+    """Back to the first matchup with no answers, from any step."""
     st.session_state["bracket_answers"] = {}
     st.session_state["bracket_step"] = 0
+    st.session_state["screen"] = 0
 
 
-def turn_slide(by):
-    st.session_state["slide"] += by
+def turn_page(by):
+    st.session_state["screen"] += by
 
 
 table = load()
@@ -111,6 +113,10 @@ names = dict(zip(table["GEOID"], table["NAME"] + ", " + table["USPS"]))
 st.title("Home Field Advantage")
 st.write("Where could you live? Win your Priority Playoffs and see which counties come out on top.")
 
+finished = st.session_state["bracket_step"] == len(MATCHUPS)
+step = st.session_state["bracket_step"]
+answers = st.session_state["bracket_answers"]
+
 with st.sidebar:
     st.header("Your details")
     codes = sorted(names, key=names.get)
@@ -119,11 +125,9 @@ with st.sidebar:
     low, high = st.slider("Comfortable temperature range (°F)", 0, 100, key="temps")
     st.caption("A month counts if its average temperature, day and night together "
                "(1991-2020), is in this range.")
-
-finished = st.session_state["bracket_step"] == len(MATCHUPS)
-step = st.session_state["bracket_step"]
-answers = st.session_state["bracket_answers"]
-
+    st.header("Restart")
+    st.button("Start Over", key="start_over_side", on_click=start_over, disabled=not answers,
+              use_container_width=True, help="Clear your answers and go back to the first matchup.")
 
 def playoff_controls():
     back, restart, _ = st.columns([1, 1, 4])
@@ -315,20 +319,20 @@ def show_sources():
                "straight lines between county centers. County outlines, Census Bureau 2025.")
 
 
-slides = [("Playoff results" if finished else f"Priority Playoffs, matchup {step + 1} of {len(MATCHUPS)}",
+screens = [("Playoff results" if finished else f"Priority Playoffs, matchup {step + 1} of {len(MATCHUPS)}",
            show_playoffs),
           ("League Standings", show_rankings), ("Head-to-Head Matchup", show_head_to_head),
           ("Top 10 chart", show_top_ten), ("Scouting Map", show_map), ("How this works", show_how_it_works)]
-page = st.session_state["slide"] if finished else 0  # the other slides need all the answers
+page = st.session_state["screen"] if finished else 0  # the other screens need all the answers
 previous, counter, following = st.columns([1, 4, 1], vertical_alignment="bottom")
-previous.button("◀ Previous", on_click=turn_slide, args=(-1,), disabled=page == 0,
+previous.button("◀ Previous", on_click=turn_page, args=(-1,), disabled=page == 0,
                 use_container_width=True)
-counter.progress((page + 1) / len(slides),
-                 text=f"Slide {page + 1} of {len(slides)}: {slides[page][0]}")
-following.button("Next ▶", on_click=turn_slide, args=(1,), disabled=not finished or page == len(slides) - 1,
+counter.progress((page + 1) / len(screens),
+                 text=f"Step {page + 1} of {len(screens)}: {screens[page][0]}")
+following.button("Next ▶", on_click=turn_page, args=(1,), disabled=not finished or page == len(screens) - 1,
                  use_container_width=True)
-# a new key for each slide makes it slide in again
-with st.container(key=f"slide_{page}"):
-    slides[page][1]()
-    if slides[page][1] is show_map:
+# a new key for each screen makes it glide in again
+with st.container(key=f"screen_{page}"):
+    screens[page][1]()
+    if screens[page][1] is show_map:
         show_sources()

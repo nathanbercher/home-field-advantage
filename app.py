@@ -7,7 +7,7 @@ from theme import CSS
 DEFAULTS = {
     "bracket_step": 0,  # the matchup on screen, counted from 0; 10 means the playoffs are finished
     "bracket_answers": {},  # matchup number: the factor chosen
-    "slide": 0,
+    "screen": 0,  # which of the six screens is showing, counted from 0
     "family": "05007",  # Benton County, AR
     "temps": (55, 75),
     "h2h_first": "05007",
@@ -17,7 +17,7 @@ DEFAULTS = {
 st.set_page_config(page_title="Home Field Advantage", page_icon="🏟️", layout="wide")
 st.html(CSS)
 
-# assigning each value again keeps a visitor's choices while their slide is off screen
+# assigning each value again keeps a visitor's choices while their screen is off
 for key, value in DEFAULTS.items():
     st.session_state[key] = st.session_state.get(key, value)
 
