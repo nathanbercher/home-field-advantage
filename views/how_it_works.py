@@ -25,11 +25,12 @@ SHOW = {"rent": "${:,.0f} a month", "jobs": "{:.1f} per 10,000 residents", "weat
 def load():
     table = pd.read_csv(DATA / "app_county_factors.csv", dtype={"GEOID": str})
     sources = pd.read_csv(DATA / "factor_sources.csv", dtype=str)
-    return table, sources
+    pins = pd.read_csv(DATA / "app_team_pins.csv", dtype={"county_fips": str})
+    return table, sources, pins
 
 
 def show_how_it_works():
-    table, sources = load()
+    table, sources, pins = load()
     counties = complete_counties(table)
     names = dict(zip(table["GEOID"], table["NAME"] + ", " + table["USPS"]))
     labels = dict(zip(sources["key"], sources["factor"]))
@@ -48,6 +49,27 @@ def show_how_it_works():
     st.markdown("\n".join(lines))
     st.markdown("Source links: " + " · ".join(
         f"[{r.factor}]({r.source_url}) (retrieved {r.retrieved})" for r in sources.itertuples()))
+
+    st.subheader("New data joined to the county table")
+    st.write("The county table has one row for each of "
+             f"{len(table):,} counties, identified by its 5-digit county code (state code plus county code), "
+             "read as text so that leading zeros are kept. Three sets of data were added to it by that code:")
+    st.markdown(f"""
+- **Finance and insurance businesses (NAICS 52).** Business counts from the Census Bureau's 2023
+  County Business Patterns, joined by county code. {int(table["finance_est_per_10k"].notna().sum()):,}
+  of {len(table):,} counties received a value.
+- **Arts, entertainment and recreation businesses (NAICS 71).** Counts from the same 2023 file,
+  joined the same way. {int(table["things_to_do_per_10k"].notna().sum()):,} of {len(table):,}
+  counties received a value.
+- **Pro team venues.** Each venue was matched to its county code and joined the same way.
+  {len(pins)} teams with a venue in the United States were placed in {pins["county_fips"].nunique()}
+  counties. Teams in Canada have no US county code, so they are not joined. Every county then got a
+  count of the teams within 100 miles, and {int((table["teams_within_100mi"] > 0).sum()):,} have at
+  least one.
+""")
+    st.caption("A county without a business count is left blank, not set to zero: the Census Bureau does not "
+               "publish a count when a county has fewer than three such businesses, and Puerto Rico is "
+               "not in the file.")
 
     st.subheader("From the Priority Playoffs to weights")
     st.write(f"The playoffs are {len(MATCHUPS)} matchups, shown one at a time. Six factors could be paired "
