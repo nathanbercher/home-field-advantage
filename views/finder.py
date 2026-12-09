@@ -88,7 +88,7 @@ def choose(step, answer):
     st.session_state["bracket_step"] = step + 1
     if step + 1 == len(MATCHUPS):
         st.session_state["celebrate"] = True
-        st.session_state["screen"] = 0
+        st.session_state["screen"] = 1  # the playoffs screen shows the results
 
 
 def go_back():
@@ -96,7 +96,7 @@ def go_back():
 
 
 def start_over():
-    """Back to the first matchup with no answers, from any step."""
+    """Back to the first step with no answers. The details a visitor picked stay."""
     st.session_state["bracket_answers"] = {}
     st.session_state["bracket_step"] = 0
     st.session_state["screen"] = 0
@@ -117,17 +117,30 @@ finished = st.session_state["bracket_step"] == len(MATCHUPS)
 step = st.session_state["bracket_step"]
 answers = st.session_state["bracket_answers"]
 
+# the details are picked on the first screen and kept while other screens show
+family = st.session_state["family"]
+low, high = st.session_state["temps"]
+
 with st.sidebar:
-    st.header("Your details")
+    st.header("Restart")
+    st.button("Start Over", key="start_over_side", on_click=start_over,
+              disabled=not answers and st.session_state["screen"] == 0, use_container_width=True,
+              help="Clear your answers and go back to the first step.")
+
+
+def show_details():
+    """First step: the two things that are about the visitor and not about a trade-off."""
+    st.header("Your Details")
+    st.write("Two quick details before the playoffs. They decide how far each county is from your family "
+             "and how many of its months feel comfortable to you.")
     codes = sorted(names, key=names.get)
-    family = st.selectbox("County where your family lives (type to search)", codes,
-                          format_func=names.get, key="family")
-    low, high = st.slider("Comfortable temperature range (°F)", 0, 100, key="temps")
+    st.selectbox("County where your family lives (type to search)", codes,
+                 format_func=names.get, key="family")
+    st.slider("Comfortable temperature range (°F)", 0, 100, key="temps")
     st.caption("A month counts if its average temperature, day and night together "
                "(1991-2020), is in this range.")
-    st.header("Restart")
-    st.button("Start Over", key="start_over_side", on_click=start_over, disabled=not answers,
-              use_container_width=True, help="Clear your answers and go back to the first matchup.")
+    st.caption("When you are ready, press Next to start the Priority Playoffs.")
+
 
 def playoff_controls():
     back, _ = st.columns([1, 5])
@@ -318,17 +331,20 @@ def show_sources():
                "straight lines between county centers. County outlines, Census Bureau 2025.")
 
 
-screens = [("Playoff results" if finished else f"Priority Playoffs, matchup {step + 1} of {len(MATCHUPS)}",
-           show_playoffs),
+screens = [("Your details", show_details),
+           ("Playoff results" if finished else f"Priority Playoffs, matchup {step + 1} of {len(MATCHUPS)}",
+            show_playoffs),
           ("League Standings", show_rankings), ("Head-to-Head Matchup", show_head_to_head),
           ("Top 10 chart", show_top_ten), ("Scouting Map", show_map), ("How this works", show_how_it_works)]
-page = st.session_state["screen"] if finished else 0  # the other screens need all the answers
+page = st.session_state["screen"]
+if not finished:
+    page = min(page, 1)  # the screens after the playoffs need all the answers
 previous, counter, following = st.columns([1, 4, 1], vertical_alignment="bottom")
 previous.button("◀ Previous", on_click=turn_page, args=(-1,), disabled=page == 0,
                 use_container_width=True)
 counter.progress((page + 1) / len(screens),
                  text=f"Step {page + 1} of {len(screens)}: {screens[page][0]}")
-following.button("Next ▶", on_click=turn_page, args=(1,), disabled=not finished or page == len(screens) - 1,
+following.button("Next ▶", on_click=turn_page, args=(1,), disabled=(page == 1 and not finished) or page == len(screens) - 1,
                  use_container_width=True)
 # a new key for each screen makes it glide in again
 with st.container(key=f"screen_{page}"):
