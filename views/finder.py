@@ -100,6 +100,15 @@ def start_over():
     st.session_state["bracket_answers"] = {}
     st.session_state["bracket_step"] = 0
     st.session_state["screen"] = 0
+    st.session_state["reading"] = False
+
+
+def open_reading():
+    st.session_state["reading"] = True
+
+
+def close_reading():
+    st.session_state["reading"] = False
 
 
 def turn_page(by):
@@ -126,6 +135,10 @@ with st.sidebar:
     st.button("Start Over", key="start_over_side", on_click=start_over,
               disabled=not answers and st.session_state["screen"] == 0, use_container_width=True,
               help="Clear your answers and go back to the first step.")
+    st.header("Help")
+    st.button("How this works", key="open_reading_side", on_click=open_reading,
+              disabled=st.session_state["reading"], use_container_width=True,
+              help="The data, the sources, how your answers become weights and the fit score.")
 
 
 def show_details():
@@ -140,6 +153,8 @@ def show_details():
     st.caption("A month counts if its average temperature, day and night together "
                "(1991-2020), is in this range.")
     st.caption("When you are ready, press Next to start the Priority Playoffs.")
+    st.button("How this works", key="open_reading_main", on_click=open_reading,
+              help="Read about the data, the sources and the fit score before you start.")
 
 
 def playoff_controls():
@@ -336,6 +351,13 @@ screens = [("Your details", show_details),
             show_playoffs),
           ("League Standings", show_rankings), ("Head-to-Head Matchup", show_head_to_head),
           ("Top 10 chart", show_top_ten), ("Scouting Map", show_map), ("How this works", show_how_it_works)]
+if st.session_state["reading"]:
+    # a shortcut to the explanation from any step; Back returns to the step the visitor left
+    st.button("◀ Back", key="close_reading", on_click=close_reading)
+    with st.container(key="screen_help"):
+        show_how_it_works()
+    st.stop()
+
 page = st.session_state["screen"]
 if not finished:
     page = min(page, 1)  # the screens after the playoffs need all the answers

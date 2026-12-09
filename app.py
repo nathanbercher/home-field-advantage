@@ -7,6 +7,7 @@ from theme import CSS
 DEFAULTS = {
     "bracket_step": 0,  # the matchup on screen, counted from 0; 10 means the playoffs are finished
     "bracket_answers": {},  # matchup number: the factor chosen
+    "reading": False,  # True while How this works is open from a shortcut
     "screen": 0,  # which of the six screens is showing, counted from 0
     "family": "05007",  # Benton County, AR
     "temps": (55, 75),

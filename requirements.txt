@@ -1,4 +1,5 @@
 altair
+numpy
 pandas
 plotly
 streamlit
