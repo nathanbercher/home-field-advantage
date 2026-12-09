@@ -61,7 +61,7 @@ def show_how_it_works():
                 f"affect the ranking at all. Rent and job outlook each play {played['rent']} matchups, so each "
                 f"can reach {weight_percent(played['rent'])}. The other four factors play {played['teams']}, so "
                 f"the most any of them can get is {weight_percent(played['teams'])}.")
-    st.write("Back lets you change an earlier answer. Start Over, in the sidebar and under the questions, "
+    st.write("Back lets you change an earlier answer. Start Over, in the sidebar, "
              "clears them all and takes you back to the first matchup from any step. After matchup "
              f"{len(MATCHUPS)} you see your playoff standings, and Next takes you through the county "
              "rankings, the Head-to-Head Matchup, the top 10 chart, the map and this explanation. "

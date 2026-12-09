@@ -130,9 +130,8 @@ with st.sidebar:
               use_container_width=True, help="Clear your answers and go back to the first matchup.")
 
 def playoff_controls():
-    back, restart, _ = st.columns([1, 1, 4])
+    back, _ = st.columns([1, 5])
     back.button("← Back", on_click=go_back, disabled=step == 0, use_container_width=True)
-    restart.button("Start Over", on_click=start_over, disabled=not answers, use_container_width=True)
 
 
 if finished:
